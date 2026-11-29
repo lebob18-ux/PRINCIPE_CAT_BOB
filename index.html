@@ -242,7 +242,7 @@
 
 <div id="home" class="home-screen">
   <h1>Outils SNCF</h1>
-  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.1.0</span></p>
+  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.1.1</span></p>
   <div class="home-cards">
     <div class="home-card massifs" onclick="openApp('massifs')">
       <div class="icon">🏗️</div>
@@ -839,22 +839,22 @@ document.getElementById('btn-moment').addEventListener('click', () => {
 <script>
 // ========== DONNÉES ==========
 const data80 = [
-  { rep: "25200", sym: "0.882.2030", L: 3.20, poids: 65,  plan: "o25155 / o25150" },
-  { rep: "25210", sym: "0.882.2035", L: 3.70, poids: 73,  plan: "o25155 / o25150" },
-  { rep: "25220", sym: "0.882.2040", L: 4.00, poids: 76,  plan: "o25155 / o25150" },
-  { rep: "25230", sym: "0.882.2045", L: 4.50, poids: 82,  plan: "o25155 / o25150" },
-  { rep: "25240", sym: "0.882.2050", L: 3.50, poids: 71,  plan: "o25155 / o25150" }
+  { rep: "25200", sym: "0.882.2030", L: 3.20, poids: 65,  plan: "o25155" },
+  { rep: "25210", sym: "0.882.2035", L: 3.70, poids: 73,  plan: "o25155" },
+  { rep: "25220", sym: "0.882.2040", L: 4.00, poids: 76,  plan: "o25155" },
+  { rep: "25230", sym: "0.882.2045", L: 4.50, poids: 82,  plan: "o25155" },
+  { rep: "25240", sym: "0.882.2050", L: 3.50, poids: 71,  plan: "o25155" }
 ];
 
 const data100 = [
-  { rep: "25270", sym: "0.882.2100", L: 3.20, poids: 85,  plan: "o25255 / o25250" },
-  { rep: "25280", sym: "0.882.2105", L: 3.70, poids: 92,  plan: "o25255 / o25250" },
-  { rep: "25290", sym: "0.882.2110", L: 4.00, poids: 96,  plan: "o25255 / o25250" },
-  { rep: "25300", sym: "0.882.2115", L: 4.50, poids: 107, plan: "o25255 / o25250" },
-  { rep: "25310", sym: "0.882.2120", L: 5.00, poids: 120, plan: "o25255 / o25250" },
-  { rep: "25320", sym: "0.882.2125", L: 5.30, poids: 128, plan: "o25255 / o25250" },
-  { rep: "25330", sym: "0.882.2130", L: 6.00, poids: 147, plan: "o25255 / o25250" },
-  { rep: "25340", sym: "0.882.2135", L: 6.75, poids: 167, plan: "o25255 / o25250" }
+  { rep: "25270", sym: "0.882.2100", L: 3.20, poids: 85,  plan: "o25255" },
+  { rep: "25280", sym: "0.882.2105", L: 3.70, poids: 92,  plan: "o25255" },
+  { rep: "25290", sym: "0.882.2110", L: 4.00, poids: 96,  plan: "o25255" },
+  { rep: "25300", sym: "0.882.2115", L: 4.50, poids: 107, plan: "o25255" },
+  { rep: "25310", sym: "0.882.2120", L: 5.00, poids: 120, plan: "o25255" },
+  { rep: "25320", sym: "0.882.2125", L: 5.30, poids: 128, plan: "o25255" },
+  { rep: "25330", sym: "0.882.2130", L: 6.00, poids: 147, plan: "o25255" },
+  { rep: "25340", sym: "0.882.2135", L: 6.75, poids: 167, plan: "o25255" }
 ];
 
 const data120 = [
@@ -1516,26 +1516,26 @@ document.getElementById('btn-filtre').addEventListener('click', () => {
 
 <script>
 /* ===== SUPABASE + CONSOLES DATA ===== */
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.1.1";
 const SUPABASE_URL = "https://thbqkeugjvsxbryfnzuo.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_2-Ij-nrTPeK6rB-kSD-QTg_b42zNakq";
 
 const FALLBACK_80 = [
-  { rep: "25200", sym: "0.882.2030", L: 3.20, poids: 65,  plan: "o25155 / o25150" },
-  { rep: "25210", sym: "0.882.2035", L: 3.70, poids: 73,  plan: "o25155 / o25150" },
-  { rep: "25220", sym: "0.882.2040", L: 4.00, poids: 76,  plan: "o25155 / o25150" },
-  { rep: "25230", sym: "0.882.2045", L: 4.50, poids: 82,  plan: "o25155 / o25150" },
-  { rep: "25240", sym: "0.882.2050", L: 3.50, poids: 71,  plan: "o25155 / o25150" }
+  { rep: "25200", sym: "0.882.2030", L: 3.20, poids: 65,  plan: "o25155" },
+  { rep: "25210", sym: "0.882.2035", L: 3.70, poids: 73,  plan: "o25155" },
+  { rep: "25220", sym: "0.882.2040", L: 4.00, poids: 76,  plan: "o25155" },
+  { rep: "25230", sym: "0.882.2045", L: 4.50, poids: 82,  plan: "o25155" },
+  { rep: "25240", sym: "0.882.2050", L: 3.50, poids: 71,  plan: "o25155" }
 ];
 const FALLBACK_100 = [
-  { rep: "25270", sym: "0.882.2100", L: 3.20, poids: 85,  plan: "o25255 / o25250" },
-  { rep: "25280", sym: "0.882.2105", L: 3.70, poids: 92,  plan: "o25255 / o25250" },
-  { rep: "25290", sym: "0.882.2110", L: 4.00, poids: 96,  plan: "o25255 / o25250" },
-  { rep: "25300", sym: "0.882.2115", L: 4.50, poids: 107, plan: "o25255 / o25250" },
-  { rep: "25310", sym: "0.882.2120", L: 5.00, poids: 120, plan: "o25255 / o25250" },
-  { rep: "25320", sym: "0.882.2125", L: 5.30, poids: 128, plan: "o25255 / o25250" },
-  { rep: "25330", sym: "0.882.2130", L: 6.00, poids: 147, plan: "o25255 / o25250" },
-  { rep: "25340", sym: "0.882.2135", L: 6.75, poids: 167, plan: "o25255 / o25250" }
+  { rep: "25270", sym: "0.882.2100", L: 3.20, poids: 85,  plan: "o25255" },
+  { rep: "25280", sym: "0.882.2105", L: 3.70, poids: 92,  plan: "o25255" },
+  { rep: "25290", sym: "0.882.2110", L: 4.00, poids: 96,  plan: "o25255" },
+  { rep: "25300", sym: "0.882.2115", L: 4.50, poids: 107, plan: "o25255" },
+  { rep: "25310", sym: "0.882.2120", L: 5.00, poids: 120, plan: "o25255" },
+  { rep: "25320", sym: "0.882.2125", L: 5.30, poids: 128, plan: "o25255" },
+  { rep: "25330", sym: "0.882.2130", L: 6.00, poids: 147, plan: "o25255" },
+  { rep: "25340", sym: "0.882.2135", L: 6.75, poids: 167, plan: "o25255" }
 ];
 const FALLBACK_120 = [
   { rep: "25700", sym: "0.882.1800", L: 6.80, poids: 296, plan: "o25700" },
@@ -1563,7 +1563,10 @@ async function loadConsolesFromSupabase() {
   try {
     const res = await fetch(
       SUPABASE_URL + "/rest/v1/consoles?select=serie,repere,symbole,l,poids,plan&order=serie,l",
-      { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY } }
+      {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+        cache: "no-store"
+      }
     );
     if (!res.ok) throw new Error("HTTP " + res.status);
     const rows = await res.json();
@@ -1572,6 +1575,7 @@ async function loadConsolesFromSupabase() {
     data100 = rows.filter(r => String(r.serie) === "100").map(rowToItem);
     data120 = rows.filter(r => String(r.serie) === "120").map(rowToItem);
     if (typeof fillTables === "function") fillTables();
+    setDataSourceBadge("Supabase", data80.length + data100.length + data120.length);
     console.log("[consoles] Supabase", data80.length, data100.length, data120.length);
   } catch (e) {
     console.warn("[consoles] fallback", e);
@@ -1579,7 +1583,19 @@ async function loadConsolesFromSupabase() {
     data100 = FALLBACK_100.slice();
     data120 = FALLBACK_120.slice();
     if (typeof fillTables === "function") fillTables();
+    setDataSourceBadge("Local (hors-ligne)", data80.length + data100.length + data120.length);
   }
+}
+
+function setDataSourceBadge(src, n) {
+  let el = document.getElementById("data-source-badge");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "data-source-badge";
+    el.style.cssText = "position:fixed;bottom:8px;left:10px;z-index:100;font-size:0.7rem;color:#e2e8f0;background:rgba(15,23,42,0.9);border:1px solid #334155;border-radius:8px;padding:4px 10px;font-family:system-ui,sans-serif";
+    document.body.appendChild(el);
+  }
+  el.textContent = "Consoles: " + src + " · " + n + " · v" + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?");
 }
 
 async function loadMassifsFromSupabase() {
@@ -1590,7 +1606,7 @@ async function loadMassifsFromSupabase() {
     while (true) {
       const res = await fetch(
         SUPABASE_URL + "/rest/v1/massifs?select=type,categorie,source,a,a2,a3,b,b1,b2,d,H,V,moment,page,titre,notes&order=id&offset=" + from + "&limit=" + pageSize,
-        { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY } }
+        { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY }, cache: "no-store" }
       );
       if (!res.ok) throw new Error("HTTP " + res.status);
       const rows = await res.json();
@@ -1861,6 +1877,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<div class="version-badge">v1.1.0</div>
+<div class="version-badge">v1.1.1</div>
 </body>
 </html>

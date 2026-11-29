@@ -1,13 +1,11 @@
-const CACHE = 'sncf-outils-v1';
+const CACHE = 'sncf-outils-v2';
 const ASSETS = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-180.png',
   './icons/icon-32.png',
-  './icons/icon-16.png'
+  './icons/icon-16.png',
+  './manifest.webmanifest'
 ];
 
 self.addEventListener('install', (e) => {
@@ -25,11 +23,25 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
+  const url = e.request.url;
+  // Jamais de cache pour Supabase / API
+  if (url.includes('supabase.co') || url.includes('/rest/v1/')) {
+    e.respondWith(fetch(e.request));
+    return;
+  }
+  // HTML : réseau d'abord
+  if (e.request.mode === 'navigate' || url.endsWith('.html') || url.endsWith('/')) {
+    e.respondWith(
+      fetch(e.request).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      }).catch(() => caches.match(e.request))
+    );
+    return;
+  }
+  // Autres assets : cache puis réseau
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(e.request, copy));
-      return res;
-    }).catch(() => cached))
+    caches.match(e.request).then((cached) => cached || fetch(e.request))
   );
 });
