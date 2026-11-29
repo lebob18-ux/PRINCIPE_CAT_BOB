@@ -620,14 +620,10 @@ function drawMassif(d) {
 function showType(typ) {
   const d = DATA.find(x => x.type.toLowerCase() === typ.toLowerCase());
   const detail = document.getElementById('detail');
-  const hint = document.getElementById('type-hint');
   if (!d) {
-    detail.style.display = 'none';
-    hint.style.display = 'block';
-    hint.textContent = 'Type non trouvé – essaie un autre nom';
+    if (detail) detail.style.display = 'none';
     return;
   }
-  hint.style.display = 'none';
   detail.style.display = 'block';
   document.getElementById('d-type').textContent = d.type;
   document.getElementById('d-meta').textContent =
@@ -1432,14 +1428,10 @@ function drawMassif(d) {
 function showType(typ) {
   const d = DATA.find(x => x.type.toLowerCase() === typ.toLowerCase());
   const detail = document.getElementById('detail');
-  const hint = document.getElementById('type-hint');
   if (!d) {
-    detail.style.display = 'none';
-    hint.style.display = 'block';
-    hint.textContent = 'Type non trouvé – essaie un autre nom';
+    if (detail) detail.style.display = 'none';
     return;
   }
-  hint.style.display = 'none';
   detail.style.display = 'block';
   document.getElementById('d-type').textContent = d.type;
   document.getElementById('d-meta').textContent =
