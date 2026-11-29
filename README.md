@@ -34,3 +34,12 @@ icons/
 ## Licence / usage
 
 Outil personnel de consultation. Documents de référence SNCF (mementos fondations / consoles).
+
+## Supabase
+
+1. **Consoles** : exécuter `supabase_consoles.sql` dans le SQL Editor  
+2. **Massifs / fouilles** : exécuter `supabase_massifs.sql` dans le SQL Editor  
+
+L’app charge les deux tables au démarrage (fallback local si hors-ligne / table absente).
+
+Pour ajouter une console ou un massif : **Table Editor** → Insert row.
