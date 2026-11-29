@@ -228,13 +228,21 @@
   background: #0f1419; color: #e2e8f0; line-height: 1.5;
   padding: 16px; max-width: 1100px; margin: 0 auto;
 }
+
+.version-badge {
+  position: fixed; bottom: 8px; right: 10px; z-index: 100;
+  font-size: 0.7rem; color: #64748b; background: rgba(15,23,42,0.85);
+  border: 1px solid #334155; border-radius: 8px; padding: 4px 10px;
+  font-family: system-ui, sans-serif; pointer-events: none;
+}
+
 </style>
 </head>
 <body>
 
 <div id="home" class="home-screen">
   <h1>Outils SNCF</h1>
-  <p class="home-sub">Choisis l’outil de recherche</p>
+  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.1.0</span></p>
   <div class="home-cards">
     <div class="home-card massifs" onclick="openApp('massifs')">
       <div class="icon">🏗️</div>
@@ -816,10 +824,11 @@ document.getElementById('btn-moment').addEventListener('click', () => {
     <table>
       <thead>
         <tr>
-          <th onclick="sortTable('120','rep')">Repère / Plan</th>
+          <th onclick="sortTable('120','rep')">Repère</th>
           <th onclick="sortTable('120','sym')">Symbole</th>
           <th onclick="sortTable('120','L')">L (m)</th>
           <th onclick="sortTable('120','poids')">Poids (kg)</th>
+          <th>Plan</th>
         </tr>
       </thead>
       <tbody id="table120"></tbody>
@@ -1047,24 +1056,17 @@ function sortTable(type, col) {
 
 function renderTable(type, data) {
   const id = type === "80" ? "table80" : type === "100" ? "table100" : "table120";
-  if (type === "120") {
-    document.getElementById(id).innerHTML = data.map(d =>
-      `<tr>
-        <td><strong>${d.rep}</strong> / ${d.plan}</td>
-        <td><strong class="mono">${d.sym}</strong></td>
-        <td>${d.L.toFixed(2)}</td>
-        <td><strong>${d.poids}</strong></td>
-      </tr>`).join('');
-  } else {
-    document.getElementById(id).innerHTML = data.map(d =>
-      `<tr>
-        <td><strong>${d.rep}</strong></td>
-        <td><strong class="mono">${d.sym}</strong></td>
-        <td>${d.L.toFixed(2)}</td>
-        <td><strong>${d.poids}</strong></td>
-        <td class="small">${d.plan}</td>
-      </tr>`).join('');
-  }
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = data.map(d =>
+    `<tr>
+      <td><strong>${d.rep}</strong></td>
+      <td><strong class="mono">${d.sym}</strong></td>
+      <td>${Number(d.L).toFixed(2)}</td>
+      <td><strong>${d.poids}</strong></td>
+      <td class="small">${d.plan || ""}</td>
+    </tr>`
+  ).join('');
 }
 
 function fillTables() {
@@ -1514,6 +1516,7 @@ document.getElementById('btn-filtre').addEventListener('click', () => {
 
 <script>
 /* ===== SUPABASE + CONSOLES DATA ===== */
+const APP_VERSION = "1.1.0";
 const SUPABASE_URL = "https://thbqkeugjvsxbryfnzuo.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_2-Ij-nrTPeK6rB-kSD-QTg_b42zNakq";
 
@@ -1828,24 +1831,17 @@ function sortTable(type, col) {
 
 function renderTable(type, data) {
   const id = type === "80" ? "table80" : type === "100" ? "table100" : "table120";
-  if (type === "120") {
-    document.getElementById(id).innerHTML = data.map(d =>
-      `<tr>
-        <td><strong>${d.rep}</strong> / ${d.plan}</td>
-        <td><strong class="mono">${d.sym}</strong></td>
-        <td>${d.L.toFixed(2)}</td>
-        <td><strong>${d.poids}</strong></td>
-      </tr>`).join('');
-  } else {
-    document.getElementById(id).innerHTML = data.map(d =>
-      `<tr>
-        <td><strong>${d.rep}</strong></td>
-        <td><strong class="mono">${d.sym}</strong></td>
-        <td>${d.L.toFixed(2)}</td>
-        <td><strong>${d.poids}</strong></td>
-        <td class="small">${d.plan}</td>
-      </tr>`).join('');
-  }
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = data.map(d =>
+    `<tr>
+      <td><strong>${d.rep}</strong></td>
+      <td><strong class="mono">${d.sym}</strong></td>
+      <td>${Number(d.L).toFixed(2)}</td>
+      <td><strong>${d.poids}</strong></td>
+      <td class="small">${d.plan || ""}</td>
+    </tr>`
+  ).join('');
 }
 
 function fillTables() {
@@ -1865,5 +1861,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<div class="version-badge">v1.1.0</div>
 </body>
 </html>
