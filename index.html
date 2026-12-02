@@ -239,43 +239,33 @@
 </style>
 </head>
 <body>
+
 <script>
-window.__massifsBadge = function(msg, ok) {
-  var el = document.getElementById("data-source-badge");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "data-source-badge";
-    document.body.appendChild(el);
+(function(){
+  function badge(msg, ok) {
+    var el = document.getElementById("data-source-badge");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "data-source-badge";
+      document.body.appendChild(el);
+    }
+    el.style.cssText = "position:fixed;bottom:10px;left:10px;z-index:9999;font-size:0.78rem;color:#fff;border-radius:8px;padding:8px 12px;font-family:system-ui,sans-serif;max-width:90vw;"
+      + (ok === true ? "background:#065f46;border:1px solid #10b981;" : ok === false ? "background:#991b1b;border:1px solid #ef4444;" : "background:#1e3a5f;border:1px solid #38bdf8;");
+    el.textContent = msg;
   }
-  var bg = "#1e3a5f";
-  if (ok === true) bg = "#065f46";
-  if (ok === false) bg = "#991b1b";
-  el.style.position = "fixed";
-  el.style.bottom = "10px";
-  el.style.left = "10px";
-  el.style.zIndex = "9999";
-  el.style.fontSize = "0.78rem";
-  el.style.color = "#fff";
-  el.style.borderRadius = "8px";
-  el.style.padding = "8px 12px";
-  el.style.fontFamily = "system-ui,sans-serif";
-  el.style.maxWidth = "90vw";
-  el.style.background = bg;
-  el.textContent = msg;
-};
-window.__massifsBadge("Massifs: demarrage…", null);
-window.addEventListener("error", function(ev) {
-  window.__massifsBadge("JS ERROR: " + (ev.message || "?"), false);
-});
+  window.__massifsBadge = badge;
+  badge("Massifs: chargement Supabase…", null);
+
+  window.addEventListener("error", function(ev) {
+    badge("JS ERROR: " + (ev.message || "inconnu"), false);
+  });
+})();
 </script>
-
-
-
 
 
 <div id="home" class="home-screen">
   <h1>Outils SNCF</h1>
-  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.5.0</span></p>
+  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.4.2</span></p>
   <div class="home-cards">
     <div class="home-card massifs" onclick="openApp('massifs')">
       <div class="icon">🏗️</div>
@@ -1582,11 +1572,15 @@ document.getElementById('btn-filtre').addEventListener('click', () => {
 
 </script>
 
-
 <script>
-const APP_VERSION = "1.5.0";
+/* ===== SUPABASE + CONSOLES DATA ===== */
+const APP_VERSION = "1.4.2";
 const SUPABASE_URL = "https://thbqkeugjvsxbryfnzuo.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_2-Ij-nrTPeK6rB-kSD-QTg_b42zNakq";
+
+const FALLBACK_80 = []; // online only
+const FALLBACK_100 = []; // online only
+const FALLBACK_120 = []; // online only
 
 var data80 = [];
 var data100 = [];
@@ -1604,33 +1598,44 @@ function rowToItem(r) {
 
 async function loadConsolesFromSupabase() {
   try {
-    var res = await fetch(
+    const res = await fetch(
       SUPABASE_URL + "/rest/v1/consoles?select=serie,repere,symbole,l,poids,plan&order=serie,l",
       {
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: "Bearer " + SUPABASE_ANON_KEY
-        },
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
         cache: "no-store"
       }
     );
     if (!res.ok) throw new Error("HTTP " + res.status);
-    var rows = await res.json();
-    if (!rows.length) throw new Error("empty consoles");
-    data80 = rows.filter(function(r) { return String(r.serie) === "80"; }).map(rowToItem);
-    data100 = rows.filter(function(r) { return String(r.serie) === "100"; }).map(rowToItem);
-    data120 = rows.filter(function(r) { return String(r.serie) === "120"; }).map(rowToItem);
+    const rows = await res.json();
+    if (!rows.length) throw new Error("empty");
+    data80 = rows.filter(r => String(r.serie) === "80").map(rowToItem);
+    data100 = rows.filter(r => String(r.serie) === "100").map(rowToItem);
+    data120 = rows.filter(r => String(r.serie) === "120").map(rowToItem);
     if (typeof fillTables === "function") fillTables();
-    console.log("[consoles] OK", data80.length, data100.length, data120.length);
+    setDataSourceBadge("Supabase", data80.length + data100.length + data120.length);
+    console.log("[consoles] Supabase", data80.length, data100.length, data120.length);
   } catch (e) {
-    console.error("[consoles] KO", e);
+    console.error("[consoles] Supabase KO", e);
     data80 = []; data100 = []; data120 = [];
     if (typeof fillTables === "function") fillTables();
+    setDataSourceBadge("Consoles ERREUR API", 0);
   }
 }
 
+function setDataSourceBadge(src, n) {
+  let el = document.getElementById("data-source-badge");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "data-source-badge";
+    el.style.cssText = "position:fixed;bottom:8px;left:10px;z-index:100;font-size:0.7rem;color:#e2e8f0;background:rgba(15,23,42,0.9);border:1px solid #334155;border-radius:8px;padding:4px 10px;font-family:system-ui,sans-serif";
+    document.body.appendChild(el);
+  }
+  el.textContent = "Consoles: " + src + " · " + n + " · v" + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?");
+}
+
+
+
 async function loadMassifsFromSupabase() {
-  if (window.__massifsBadge) window.__massifsBadge("Massifs: chargement Supabase…", null);
   try {
     var all = [];
     var from = 0;
@@ -1654,7 +1659,7 @@ async function loadMassifsFromSupabase() {
       if (rows.length < pageSize) break;
       from += pageSize;
     }
-    if (!all.length) throw new Error("empty massifs");
+    if (!all.length) throw new Error("empty");
     var mapped = all.map(function(r) {
       return {
         type: r.type,
@@ -1677,27 +1682,26 @@ async function loadMassifsFromSupabase() {
     });
     window.DATA = mapped;
     DATA = mapped;
-    console.log("[massifs] OK", mapped.length);
+    console.log("[massifs] Supabase OK", mapped.length);
     if (window.__massifsBadge) {
-      window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v1.5.0", true);
+      window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v" + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?"), true);
     }
   } catch (e) {
-    console.error("[massifs] KO", e);
+    console.error("[massifs] Supabase KO", e);
     DATA = [];
     window.DATA = [];
     if (window.__massifsBadge) {
-      window.__massifsBadge("Massifs: ERREUR — " + (e && e.message ? e.message : String(e)), false);
+      window.__massifsBadge("Massifs: ERREUR — " + (e && e.message ? e.message : e), false);
     }
   }
 }
 
-window.loadMassifsFromSupabase = loadMassifsFromSupabase;
-window.loadConsolesFromSupabase = loadConsolesFromSupabase;
 
+loadConsolesFromSupabasewindow.loadMassifsFromSupabase = loadMassifsFromSupabase;
+window.loadConsolesFromSupabase = loadConsolesFromSupabase;
 loadConsolesFromSupabase();
 loadMassifsFromSupabase();
 </script>
-
 
 <script>
 /* ===== CONSOLES UI ===== */
@@ -1930,6 +1934,15 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<div class="version-badge">v1.5.0</div>
+<div class="version-badge">v1.4.2</div>
+<script>/* force massifs load */
+setTimeout(function(){
+  if (typeof loadMassifsFromSupabase === 'function') {
+    loadMassifsFromSupabase();
+  } else if (window.__massifsBadge) {
+    window.__massifsBadge('Fonction loadMassifs absente', false);
+  }
+}, 300);
+</script>
 </body>
 </html>
