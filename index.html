@@ -239,33 +239,43 @@
 </style>
 </head>
 <body>
-
 <script>
-(function(){
-  function badge(msg, ok) {
-    var el = document.getElementById("data-source-badge");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "data-source-badge";
-      document.body.appendChild(el);
-    }
-    el.style.cssText = "position:fixed;bottom:10px;left:10px;z-index:9999;font-size:0.78rem;color:#fff;border-radius:8px;padding:8px 12px;font-family:system-ui,sans-serif;max-width:90vw;"
-      + (ok === true ? "background:#065f46;border:1px solid #10b981;" : ok === false ? "background:#991b1b;border:1px solid #ef4444;" : "background:#1e3a5f;border:1px solid #38bdf8;");
-    el.textContent = msg;
+window.__massifsBadge = function(msg, ok) {
+  var el = document.getElementById("data-source-badge");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "data-source-badge";
+    document.body.appendChild(el);
   }
-  window.__massifsBadge = badge;
-  badge("Massifs: chargement Supabase…", null);
-
-  window.addEventListener("error", function(ev) {
-    badge("JS ERROR: " + (ev.message || "inconnu"), false);
-  });
-})();
+  var bg = "#1e3a5f";
+  if (ok === true) bg = "#065f46";
+  if (ok === false) bg = "#991b1b";
+  el.style.position = "fixed";
+  el.style.bottom = "10px";
+  el.style.left = "10px";
+  el.style.zIndex = "9999";
+  el.style.fontSize = "0.78rem";
+  el.style.color = "#fff";
+  el.style.borderRadius = "8px";
+  el.style.padding = "8px 12px";
+  el.style.fontFamily = "system-ui,sans-serif";
+  el.style.maxWidth = "90vw";
+  el.style.background = bg;
+  el.textContent = msg;
+};
+window.__massifsBadge("Massifs: demarrage…", null);
+window.addEventListener("error", function(ev) {
+  window.__massifsBadge("JS ERROR: " + (ev.message || "?"), false);
+});
 </script>
+
+
+
 
 
 <div id="home" class="home-screen">
   <h1>Outils SNCF</h1>
-  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.4.2</span></p>
+  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.5.1</span></p>
   <div class="home-cards">
     <div class="home-card massifs" onclick="openApp('massifs')">
       <div class="icon">🏗️</div>
@@ -895,32 +905,11 @@ document.getElementById('btn-moment').addEventListener('click', () => {
 
 <script>
 // ========== DONNÉES ==========
-const data80 = [
-  { rep: "25200", sym: "0.882.2030", L: 3.20, poids: 65,  plan: "o25155" },
-  { rep: "25210", sym: "0.882.2035", L: 3.70, poids: 73,  plan: "o25155" },
-  { rep: "25220", sym: "0.882.2040", L: 4.00, poids: 76,  plan: "o25155" },
-  { rep: "25230", sym: "0.882.2045", L: 4.50, poids: 82,  plan: "o25155" },
-  { rep: "25240", sym: "0.882.2050", L: 3.50, poids: 71,  plan: "o25155" }
-];
+/* data80 supabase */
 
-const data100 = [
-  { rep: "25270", sym: "0.882.2100", L: 3.20, poids: 85,  plan: "o25255" },
-  { rep: "25280", sym: "0.882.2105", L: 3.70, poids: 92,  plan: "o25255" },
-  { rep: "25290", sym: "0.882.2110", L: 4.00, poids: 96,  plan: "o25255" },
-  { rep: "25300", sym: "0.882.2115", L: 4.50, poids: 107, plan: "o25255" },
-  { rep: "25310", sym: "0.882.2120", L: 5.00, poids: 120, plan: "o25255" },
-  { rep: "25320", sym: "0.882.2125", L: 5.30, poids: 128, plan: "o25255" },
-  { rep: "25330", sym: "0.882.2130", L: 6.00, poids: 147, plan: "o25255" },
-  { rep: "25340", sym: "0.882.2135", L: 6.75, poids: 167, plan: "o25255" }
-];
+/* data100 supabase */
 
-const data120 = [
-  { rep: "25700", sym: "0.882.1800", L: 6.80, poids: 296, plan: "o25700" },
-  { rep: "25710", sym: "0.882.1805", L: 7.50, poids: 309, plan: "o25710" },
-  { rep: "25720", sym: "0.882.1810", L: 8.20, poids: 322, plan: "o25720" },
-  { rep: "25730", sym: "0.882.1815", L: 9.10, poids: 337, plan: "o25730" },
-  { rep: "25740", sym: "0.882.1820", L: 9.70, poids: 350, plan: "o25740" }
-];
+/* data120 supabase */
 
 // Plans d'ensemble (sans corps détaillé)
 const plansExtra = [
@@ -1162,429 +1151,16 @@ document.addEventListener('focusin', function(e) {
 });
 </script>
 
-<script>
-/* ===== MASSIFS ===== */
-
-/* DATA unique: voir déclaration principale */
+<!-- removed duplicate script 4 -->
 
 
-document.querySelectorAll('.tab').forEach(t => {
-  t.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
-    t.classList.add('active');
-    document.getElementById('panel-' + t.dataset.tab).classList.add('active');
-  });
-});
-
-function fmt(v) {
-  if (v == null || v === '') return '–';
-  return Number(v).toLocaleString('fr-FR', {maximumFractionDigits: 3});
-}
-function isActuel(d) { return (d.source||'').includes('Actuel'); }
-
-function cardHTML(d) {
-  const act = isActuel(d);
-  const dims = [];
-  if (d.a != null) dims.push(`<span>a=<b>${fmt(d.a)}</b></span>`);
-  if (d.a2 != null) dims.push(`<span>a2=<b>${fmt(d.a2)}</b></span>`);
-  if (d.a3 != null) dims.push(`<span>a3=<b>${fmt(d.a3)}</b></span>`);
-  if (d.b != null) dims.push(`<span>b=<b>${fmt(d.b)}</b></span>`);
-  if (d.b1 != null) dims.push(`<span>b1=<b>${fmt(d.b1)}</b></span>`);
-  if (d.b2 != null) dims.push(`<span>b2=<b>${fmt(d.b2)}</b></span>`);
-  if (d.d != null) dims.push(`<span>d=<b>${fmt(d.d)}</b></span>`);
-  if (d.H != null) dims.push(`<span>H=<b>${fmt(d.H)}</b></span>`);
-  return `<div class="card ${act?'actuel':'ancien'}" data-type="${d.type}">
-    <div class="card-top">
-      <span class="card-type">${d.type}</span>
-      <span class="badge ${act?'actuel':'ancien'}">${act?'Actuel':'Ancien'}</span>
-    </div>
-    <div class="card-dims">${dims.join('')}</div>
-    <div class="card-bottom">
-      <span class="vol">📦 ${fmt(d.V)} m³</span>
-      <span class="mom">⚡ ${fmt(d.moment)} daN.m</span>
-    </div>
-  </div>`;
-}
-function bindCards(container) {
-  container.querySelectorAll('.card').forEach(c => {
-    c.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-      document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
-      document.querySelector('[data-tab="type"]').classList.add('active');
-      document.getElementById('panel-type').classList.add('active');
-      document.getElementById('typeInput').value = c.dataset.type;
-      showType(c.dataset.type);
-    });
-  });
-}
-
-/* ========== DESSIN TECHNIQUE STYLE PLAN SNCF ========== */
-function drawMassif(d) {
-  const cv = document.getElementById('cv');
-  const ctx = cv.getContext('2d');
-  const W = cv.width, Hh = cv.height;
-  ctx.clearRect(0, 0, W, Hh);
-
-  // fond blanc technique
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillRect(0, 0, W, Hh);
-
-  const hasA2 = d.a2 != null;
-  const isCyl = (/Cn|ACn/i.test(d.type) || /cylind/i.test(d.categorie||'')) && d.a == null;
-  const a  = +(d.a  || 1.0);
-  const a2 = +(d.a2 || a);
-  const b  = +(d.b  || d.b1 || 1.0);
-  const h  = +(d.H  || 1.5);
-  const dd = d.d != null ? +d.d : null;
-
-  // échelle
-  const maxW = Math.max(a, a2, b) * 1.15;
-  const maxH = h * 1.35;
-  const scale = Math.min((W - 100) / maxW, (Hh - 90) / maxH, 90);
-
-  const groundY = Hh - 48;
-  const cx = W / 2;
-
-  // --- hachures sol ---
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(16, groundY);
-  ctx.lineTo(W - 16, groundY);
-  ctx.stroke();
-  // hachures
-  ctx.strokeStyle = '#cbd5e1';
-  for (let x = 20; x < W - 20; x += 8) {
-    ctx.beginPath();
-    ctx.moveTo(x, groundY);
-    ctx.lineTo(x - 6, groundY + 10);
-    ctx.stroke();
-  }
-  ctx.fillStyle = '#64748b';
-  ctx.font = '10px system-ui';
-  ctx.textAlign = 'left';
-  ctx.fillText('NIVEAU DU SOL', 18, groundY - 4);
-
-  // helpers cotation
-  function dimH(x1, x2, y, label, color) {
-    color = color || '#0f172a';
-    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1;
-    // ticks
-    ctx.beginPath(); ctx.moveTo(x1, y-4); ctx.lineTo(x1, y+4); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x2, y-4); ctx.lineTo(x2, y+4); ctx.stroke();
-    // line
-    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-    // arrows
-    const s = 4;
-    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x1+s, y-s); ctx.lineTo(x1+s, y+s); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x2, y); ctx.lineTo(x2-s, y-s); ctx.lineTo(x2-s, y+s); ctx.closePath(); ctx.fill();
-    ctx.font = 'bold 11px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, (x1+x2)/2, y - 6);
-  }
-  function dimV(x, y1, y2, label, color) {
-    color = color || '#0f172a';
-    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x-4, y1); ctx.lineTo(x+4, y1); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x-4, y2); ctx.lineTo(x+4, y2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke();
-    const s = 4;
-    ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x-s, y1+s); ctx.lineTo(x+s, y1+s); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x, y2); ctx.lineTo(x-s, y2-s); ctx.lineTo(x+s, y2-s); ctx.closePath(); ctx.fill();
-    ctx.save();
-    ctx.translate(x + 12, (y1+y2)/2);
-    ctx.rotate(-Math.PI/2);
-    ctx.font = 'bold 11px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, 0, 0);
-    ctx.restore();
-  }
-
-  // --- poteau / support ---
-  function drawPole(topY) {
-    const pw = 10, ph = 36;
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(cx - pw/2, topY - ph, pw, ph);
-    // base embasement
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(cx - 14, topY - 6, 28, 6);
-  }
-
-  if (isCyl) {
-    // vue en élévation cylindre = rectangle + demi-cercles suggestifs
-    const rw = 56;
-    const rh = h * scale;
-    const x = cx - rw/2;
-    const y = groundY - rh;
-    // béton
-    ctx.fillStyle = '#e2e8f0';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.rect(x, y, rw, rh);
-    ctx.fill(); ctx.stroke();
-    // hachures béton
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 0.8;
-    for (let yy = y + 6; yy < y + rh; yy += 7) {
-      ctx.beginPath(); ctx.moveTo(x+2, yy); ctx.lineTo(x+rw-2, yy); ctx.stroke();
-    }
-    drawPole(y);
-    dimV(x - 18, y, groundY, 'H = ' + fmt(h) + ' m', '#0369a1');
-    dimH(x, x+rw, groundY + 18, 'Ø cylindrique', '#0369a1');
-    ctx.fillStyle = '#64748b';
-    ctx.font = '10px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText('MASSIF CYLINDRIQUE', cx, 16);
-
-  } else if (hasA2) {
-    // ===== TALUS – trapèze =====
-    const topW = a * scale;
-    const botW = a2 * scale;
-    const rh = h * scale;
-    const y = groundY - rh;
-    const xL = cx - botW/2;
-    const xR = cx + botW/2;
-    const tL = cx - topW/2;
-    const tR = cx + topW/2;
-
-    // pente de talus (côté champs) – ligne de sol en pente légère
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([4,3]);
-    ctx.beginPath();
-    ctx.moveTo(16, groundY - 18);
-    ctx.lineTo(xL, groundY);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // béton
-    ctx.fillStyle = '#e2e8f0';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(tL, y);
-    ctx.lineTo(tR, y);
-    ctx.lineTo(xR, groundY);
-    ctx.lineTo(xL, groundY);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-
-    // hachures
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 0.7;
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(tL, y); ctx.lineTo(tR, y); ctx.lineTo(xR, groundY); ctx.lineTo(xL, groundY); ctx.closePath();
-    ctx.clip();
-    for (let yy = y + 5; yy < groundY; yy += 7) {
-      ctx.beginPath(); ctx.moveTo(xL - 10, yy); ctx.lineTo(xR + 10, yy); ctx.stroke();
-    }
-    ctx.restore();
-
-    drawPole(y);
-
-    // cotes
-    dimH(tL, tR, y - 14, 'a = ' + fmt(a), '#7c3aed');
-    dimH(xL, xR, groundY + 18, 'a2 = ' + fmt(a2), '#7c3aed');
-    dimV(xR + 16, y, groundY, 'H = ' + fmt(h), '#0369a1');
-    if (b) {
-      ctx.fillStyle = '#0369a1';
-      ctx.font = 'bold 11px system-ui';
-      ctx.textAlign = 'left';
-      ctx.fillText('b = ' + fmt(b) + ' m', xR + 16, y + rh * 0.55);
-    }
-    if (dd != null) {
-      ctx.fillStyle = '#b45309';
-      ctx.font = 'bold 10px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillText('d = ' + fmt(dd), cx, groundY + 34);
-    }
-    ctx.fillStyle = '#64748b';
-    ctx.font = '10px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText('MASSIF EN TALUS  (coupe)', cx, 16);
-
-  } else {
-    // ===== PARALLÉLIPÉDIQUE – rectangle + perspective légère =====
-    const rw = a * scale;
-    const rh = h * scale;
-    const depth = Math.min((b || 0.8) * scale * 0.4, 32);
-    const x = cx - rw/2 - depth * 0.3;
-    const y = groundY - rh;
-
-    // face avant
-    ctx.fillStyle = '#e2e8f0';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.rect(x, y, rw, rh);
-    ctx.fill(); ctx.stroke();
-
-    // face latérale (perspective)
-    ctx.fillStyle = '#cbd5e1';
-    ctx.beginPath();
-    ctx.moveTo(x + rw, y);
-    ctx.lineTo(x + rw + depth, y - depth * 0.45);
-    ctx.lineTo(x + rw + depth, y + rh - depth * 0.45);
-    ctx.lineTo(x + rw, y + rh);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-
-    // face dessus
-    ctx.fillStyle = '#f1f5f9';
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + depth, y - depth * 0.45);
-    ctx.lineTo(x + rw + depth, y - depth * 0.45);
-    ctx.lineTo(x + rw, y);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-
-    // hachures face avant
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 0.7;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(x, y, rw, rh); ctx.clip();
-    for (let yy = y + 5; yy < y + rh; yy += 7) {
-      ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + rw, yy); ctx.stroke();
-    }
-    ctx.restore();
-
-    drawPole(y - depth * 0.2);
-
-    // cotes
-    dimH(x, x + rw, groundY + 16, 'a = ' + fmt(a), '#0369a1');
-    dimV(x - 16, y, groundY, 'H = ' + fmt(h), '#0369a1');
-    if (b) {
-      // cote b en perspective
-      ctx.strokeStyle = '#b45309'; ctx.fillStyle = '#b45309'; ctx.lineWidth = 1;
-      const bx1 = x + rw + 4, by1 = y + 4;
-      const bx2 = x + rw + depth - 2, by2 = y - depth * 0.45 + 4;
-      ctx.beginPath(); ctx.moveTo(bx1, by1); ctx.lineTo(bx2, by2); ctx.stroke();
-      ctx.font = 'bold 11px system-ui';
-      ctx.textAlign = 'left';
-      ctx.fillText('b = ' + fmt(b), bx2 + 4, by2);
-    }
-    ctx.fillStyle = '#64748b';
-    ctx.font = '10px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText('MASSIF PARALLÉLIPÉDIQUE  (coupe)', cx, 16);
-  }
-
-  // cartouche bas
-  ctx.fillStyle = '#e2e8f0';
-  ctx.fillRect(0, Hh - 22, W, 22);
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(0, Hh-22); ctx.lineTo(W, Hh-22); ctx.stroke();
-  ctx.fillStyle = '#334155';
-  ctx.font = '10px system-ui';
-  ctx.textAlign = 'left';
-  ctx.fillText(d.type + (d.V != null ? '   V = ' + fmt(d.V) + ' m³' : '') + (d.moment != null ? '   M = ' + fmt(d.moment) + ' daN.m' : ''), 10, Hh - 7);
-}
-
-function showType(typ) {
-  const d = DATA.find(x => x.type.toLowerCase() === typ.toLowerCase());
-  const detail = document.getElementById('detail');
-  if (!d) {
-    if (detail) detail.style.display = 'none';
-    return;
-  }
-  detail.style.display = 'block';
-  document.getElementById('d-type').textContent = d.type;
-  document.getElementById('d-meta').textContent =
-    (isActuel(d) ? '🟢 Actuel (Ind.K)' : '🔵 Ancien (Memento)') +
-    ' · ' + (d.categorie || '') +
-    (d.page ? ' · p.' + d.page : '') +
-    (d.notes ? ' · ' + d.notes : '');
-
-  const items = [];
-  if (d.a != null) items.push(['a', d.a]);
-  if (d.a2 != null) items.push(['a2', d.a2]);
-  if (d.a3 != null) items.push(['a3', d.a3]);
-  if (d.b != null) items.push(['b', d.b]);
-  if (d.b1 != null) items.push(['b1', d.b1]);
-  if (d.b2 != null) items.push(['b2', d.b2]);
-  if (d.d != null) items.push(['d', d.d]);
-  if (d.H != null) items.push(['H', d.H]);
-  if (d.V != null) items.push(['V m³', d.V]);
-  if (d.moment != null) items.push(['Moment', d.moment]);
-  document.getElementById('d-cotes').innerHTML = items.map(([k,v]) =>
-    `<div class="cote"><div class="k">${k}</div><div class="v">${fmt(v)}</div></div>`
-  ).join('');
-  drawMassif(d);
-}
-
-const input = document.getElementById('typeInput');
-const suggest = document.getElementById('suggest');
-const detailEl = document.getElementById('detail');
-if (input) {
-  input.addEventListener('focus', () => { if (detailEl) detailEl.style.display = 'none'; });
-  input.addEventListener('input', () => { if (detailEl) detailEl.style.display = 'none'; });
-}
-input.addEventListener('input', () => {
-  const q = input.value.trim().toLowerCase();
-  if (q.length < 1) { suggest.style.display = 'none'; return; }
-  const matches = DATA.filter(d => d.type.toLowerCase().includes(q)).slice(0, 12);
-  if (!matches.length) { suggest.style.display = 'none'; return; }
-  suggest.innerHTML = matches.map(d =>
-    `<div data-t="${d.type}">${d.type} <span style="color:#64748b;font-size:0.75rem">${isActuel(d)?'Actuel':'Ancien'}</span></div>`
-  ).join('');
-  suggest.style.display = 'block';
-  suggest.querySelectorAll('div').forEach(el => {
-    el.addEventListener('click', () => {
-      input.value = el.dataset.t; suggest.style.display = 'none'; showType(el.dataset.t);
-    });
-  });
-});
-input.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { suggest.style.display = 'none'; showType(input.value.trim()); }
-});
-document.addEventListener('click', e => {
-  if (!e.target.closest('.type-wrap')) suggest.style.display = 'none';
-});
-
-document.getElementById('btn-filtre').addEventListener('click', () => {
-  const aMax = parseFloat(document.getElementById('f-a').value) || Infinity;
-  const bMax = parseFloat(document.getElementById('f-b').value) || Infinity;
-  const HMax = parseFloat(document.getElementById('f-H').value) || Infinity;
-  const src = document.getElementById('f-src').value;
-  let res = DATA.filter(d => {
-    if (src && !(d.source||'').includes(src)) return false;
-    const aVal = Math.max(d.a||0, d.a2||0, d.a3||0);
-    const bVal = Math.max(d.b||0, d.b1||0, d.b2||0);
-    if (aVal > aMax || bVal > bMax || (d.H||0) > HMax) return false;
-    return d.a != null || d.H != null || d.b != null;
-  });
-  res.sort((x,y) => (x.V||0) - (y.V||0));
-  const count = document.getElementById('filtre-count');
-  const cards = document.getElementById('filtre-cards');
-  count.innerHTML = `<b>${res.length}</b> massif(s)`;
-  cards.innerHTML = res.length ? res.slice(0,80).map(cardHTML).join('') +
-    (res.length>80 ? `<div class="empty">… +${res.length-80}</div>` : '')
-    : '<div class="empty">Aucun massif dans ces cotes</div>';
-  bindCards(cards);
-});
-
-
-
-</script>
 
 <script>
-/* ===== SUPABASE + CONSOLES DATA ===== */
-const APP_VERSION = "1.4.2";
+const APP_VERSION = "1.5.1";
 const SUPABASE_URL = "https://thbqkeugjvsxbryfnzuo.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_2-Ij-nrTPeK6rB-kSD-QTg_b42zNakq";
 
-const FALLBACK_80 = []; // online only
-const FALLBACK_100 = []; // online only
-const FALLBACK_120 = []; // online only
-
-var data80 = [];
-var data100 = [];
-var data120 = [];
+var data80 = []; var data100 = []; var data120 = [];
 
 function rowToItem(r) {
   return {
@@ -1598,44 +1174,33 @@ function rowToItem(r) {
 
 async function loadConsolesFromSupabase() {
   try {
-    const res = await fetch(
+    var res = await fetch(
       SUPABASE_URL + "/rest/v1/consoles?select=serie,repere,symbole,l,poids,plan&order=serie,l",
       {
-        headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: "Bearer " + SUPABASE_ANON_KEY
+        },
         cache: "no-store"
       }
     );
     if (!res.ok) throw new Error("HTTP " + res.status);
-    const rows = await res.json();
-    if (!rows.length) throw new Error("empty");
-    data80 = rows.filter(r => String(r.serie) === "80").map(rowToItem);
-    data100 = rows.filter(r => String(r.serie) === "100").map(rowToItem);
-    data120 = rows.filter(r => String(r.serie) === "120").map(rowToItem);
+    var rows = await res.json();
+    if (!rows.length) throw new Error("empty consoles");
+    data80 = rows.filter(function(r) { return String(r.serie) === "80"; }).map(rowToItem);
+    data100 = rows.filter(function(r) { return String(r.serie) === "100"; }).map(rowToItem);
+    data120 = rows.filter(function(r) { return String(r.serie) === "120"; }).map(rowToItem);
     if (typeof fillTables === "function") fillTables();
-    setDataSourceBadge("Supabase", data80.length + data100.length + data120.length);
-    console.log("[consoles] Supabase", data80.length, data100.length, data120.length);
+    console.log("[consoles] OK", data80.length, data100.length, data120.length);
   } catch (e) {
-    console.error("[consoles] Supabase KO", e);
+    console.error("[consoles] KO", e);
     data80 = []; data100 = []; data120 = [];
     if (typeof fillTables === "function") fillTables();
-    setDataSourceBadge("Consoles ERREUR API", 0);
   }
 }
-
-function setDataSourceBadge(src, n) {
-  let el = document.getElementById("data-source-badge");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "data-source-badge";
-    el.style.cssText = "position:fixed;bottom:8px;left:10px;z-index:100;font-size:0.7rem;color:#e2e8f0;background:rgba(15,23,42,0.9);border:1px solid #334155;border-radius:8px;padding:4px 10px;font-family:system-ui,sans-serif";
-    document.body.appendChild(el);
-  }
-  el.textContent = "Consoles: " + src + " · " + n + " · v" + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?");
-}
-
-
 
 async function loadMassifsFromSupabase() {
+  if (window.__massifsBadge) window.__massifsBadge("Massifs: chargement Supabase…", null);
   try {
     var all = [];
     var from = 0;
@@ -1659,7 +1224,7 @@ async function loadMassifsFromSupabase() {
       if (rows.length < pageSize) break;
       from += pageSize;
     }
-    if (!all.length) throw new Error("empty");
+    if (!all.length) throw new Error("empty massifs");
     var mapped = all.map(function(r) {
       return {
         type: r.type,
@@ -1682,250 +1247,30 @@ async function loadMassifsFromSupabase() {
     });
     window.DATA = mapped;
     DATA = mapped;
-    console.log("[massifs] Supabase OK", mapped.length);
+    console.log("[massifs] OK", mapped.length);
     if (window.__massifsBadge) {
-      window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v" + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?"), true);
+      window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v1.5.1", true);
     }
   } catch (e) {
-    console.error("[massifs] Supabase KO", e);
+    console.error("[massifs] KO", e);
     DATA = [];
     window.DATA = [];
     if (window.__massifsBadge) {
-      window.__massifsBadge("Massifs: ERREUR — " + (e && e.message ? e.message : e), false);
+      window.__massifsBadge("Massifs: ERREUR — " + (e && e.message ? e.message : String(e)), false);
     }
   }
 }
 
-
-loadConsolesFromSupabasewindow.loadMassifsFromSupabase = loadMassifsFromSupabase;
+window.loadMassifsFromSupabase = loadMassifsFromSupabase;
 window.loadConsolesFromSupabase = loadConsolesFromSupabase;
+
 loadConsolesFromSupabase();
 loadMassifsFromSupabase();
 </script>
 
-<script>
-/* ===== CONSOLES UI ===== */
 
-// ========== DONNÉES ==========
-/* data80 dynamic */
+<!-- removed duplicate script 6 -->
 
-/* data100 dynamic */
-
-/* data120 dynamic */
-
-// Plans d'ensemble (sans corps détaillé)
-const plansExtra = [
-  { key: "25150", type: "80",  titre: "Ensemble U de 80",  plan: "VZC 21482/o25150" },
-  { key: "25250", type: "100", titre: "Ensemble U de 100", plan: "VZC 21482/o25250" },
-  { key: "25699", type: "120", titre: "Ensemble U de 120", plan: "VZC 21482/o25699" }
-];
-
-function showTab(id) {
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  event.target.classList.add('active');
-}
-
-function badge(t) {
-  return `<span class="badge badge-${t}">U de ${t}</span>`;
-}
-
-function detailCard(item, type) {
-  return `<div class="detail-box">
-    <div style="margin-bottom:4px">
-      <strong class="mono" style="font-size:1.05rem">${item.sym}</strong>
-      &nbsp; <span class="small">Repère <strong>${item.rep}</strong></span>
-    </div>
-    <div class="detail-grid">
-      <div class="detail-item"><div class="k">Longueur L</div><div class="v">${item.L.toFixed(2)} m</div></div>
-      <div class="detail-item"><div class="k">Poids</div><div class="v">${item.poids} kg</div></div>
-      <div class="detail-item"><div class="k">Plan</div><div class="v" style="font-size:0.82rem">${item.plan}</div></div>
-    </div>
-  </div>`;
-}
-
-// ========== RECHERCHE GLOBALE ==========
-function searchGlobal() {
-  const raw = document.getElementById('globalInput').value.trim().toLowerCase();
-  const res = document.getElementById('globalResult');
-  if (!raw) { res.className = 'result'; return; }
-
-  const key = raw.replace(/\s/g, '').replace(',', '.');
-  const keyDigits = key.replace(/[^0-9]/g, '');
-  let matches = [];
-
-  // Cherche dans 80
-  data80.forEach(d => {
-    if (matchItem(d, key, keyDigits)) matches.push({ ...d, type: "80" });
-  });
-  // 100
-  data100.forEach(d => {
-    if (matchItem(d, key, keyDigits)) matches.push({ ...d, type: "100" });
-  });
-  // 120
-  data120.forEach(d => {
-    if (matchItem(d, key, keyDigits)) matches.push({ ...d, type: "120" });
-  });
-
-  // Plans d'ensemble
-  plansExtra.forEach(p => {
-    if (p.key.includes(keyDigits) || keyDigits.includes(p.key)) {
-      // Ajoute tous les items de ce type
-      const list = p.type === "80" ? data80 : p.type === "100" ? data100 : data120;
-      list.forEach(d => {
-        if (!matches.find(m => m.sym === d.sym)) {
-          matches.push({ ...d, type: p.type, reason: p.titre });
-        }
-      });
-    }
-  });
-
-  // Si rien et que ça ressemble à une série
-  if (matches.length === 0) {
-    if (/882\.?20|203|204|205/.test(key)) matches = data80.map(d => ({...d, type:"80"}));
-    else if (/882\.?21|210|211|212|213/.test(key)) matches = data100.map(d => ({...d, type:"100"}));
-    else if (/882\.?18|180|181|182/.test(key)) matches = data120.map(d => ({...d, type:"120"}));
-  }
-
-  if (matches.length === 0) {
-    res.className = 'result show warn';
-    res.innerHTML = `Rien trouvé pour « ${raw} ».<br>
-      Exemples : <strong>25230</strong> (repère) • <strong>0.882.1810</strong> (symbole) • <strong>25720</strong> (plan)`;
-    return;
-  }
-
-  // Dédupliquer par symbole
-  const seen = new Set();
-  matches = matches.filter(m => {
-    if (seen.has(m.sym)) return false;
-    seen.add(m.sym);
-    return true;
-  });
-
-  let html = `<div class="match-count">${matches.length} résultat(s)</div>`;
-  matches.forEach(m => {
-    html += `<div style="margin-bottom:12px">
-      ${badge(m.type)}${m.reason ? ` <span class="small">— ${m.reason}</span>` : ""}
-      ${detailCard(m, m.type)}
-    </div>`;
-  });
-  res.className = 'result show ok';
-  res.innerHTML = html;
-}
-
-function matchItem(d, key, keyDigits) {
-  const symClean = d.sym.replace(/\./g, '');
-  const keyClean = key.replace(/\./g, '');
-  return (
-    d.sym.includes(key) ||
-    key.includes(d.sym) ||
-    symClean.includes(keyClean) ||
-    keyClean.includes(symClean) ||
-    d.rep.includes(keyDigits) ||
-    keyDigits.includes(d.rep) ||
-    (d.plan && d.plan.replace(/[^0-9]/g, '').includes(keyDigits))
-  );
-}
-
-// ========== MESURE ==========
-function searchMesure() {
-  const L = parseFloat(document.getElementById('longueur').value);
-  const forme = document.getElementById('formeSelect').value;
-  const res = document.getElementById('mesureResult');
-  if (!L && !forme) { res.className = 'result'; return; }
-
-  let matches = [];
-  const tol = 0.08;
-
-  if (forme === 'treillis' || (!forme && L && L >= 6.5)) {
-    data120.forEach(d => {
-      if (!L || Math.abs(d.L - L) <= tol)
-        matches.push({ ...d, type: "120", reason: L ? `L = ${d.L} m` : "Forme treillis" });
-    });
-  }
-  if (forme === 'console' || (!forme && L && L < 7)) {
-    data80.forEach(d => {
-      if (!L || Math.abs(d.L - L) <= tol)
-        matches.push({ ...d, type: "80", reason: L ? `L = ${d.L} m` : "Forme console" });
-    });
-    data100.forEach(d => {
-      if (!L || Math.abs(d.L - L) <= tol)
-        matches.push({ ...d, type: "100", reason: L ? `L = ${d.L} m` : "Forme console" });
-    });
-  }
-  if (L && L >= 6.5 && matches.length === 0) {
-    data120.forEach(d => {
-      if (Math.abs(d.L - L) <= tol)
-        matches.push({ ...d, type: "120", reason: `L = ${d.L} m` });
-    });
-  }
-
-  if (matches.length === 0) {
-    res.className = 'result show warn';
-    res.innerHTML = "Aucune correspondance. Vérifie la longueur ou la forme.";
-    return;
-  }
-
-  if (L) matches.sort((a, b) => Math.abs(a.L - L) - Math.abs(b.L - L));
-
-  let html = `<div class="match-count">${matches.length} résultat(s)</div>`;
-  matches.forEach(m => {
-    html += `<div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">
-      ${badge(m.type)} <span class="small">— ${m.reason}</span>
-      ${detailCard(m, m.type)}
-    </div>`;
-  });
-  res.className = 'result show ok';
-  res.innerHTML = html;
-}
-
-// ========== TABLES + TRI ==========
-const sortState = { "80": {}, "100": {}, "120": {} };
-
-function sortTable(type, col) {
-  const state = sortState[type];
-  const asc = state[col] !== true;
-  // reset
-  Object.keys(state).forEach(k => state[k] = false);
-  state[col] = asc;
-
-  let data = type === "80" ? [...data80] : type === "100" ? [...data100] : [...data120];
-  data.sort((a, b) => {
-    let va = a[col], vb = b[col];
-    if (typeof va === "string") {
-      return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-    }
-    return asc ? va - vb : vb - va;
-  });
-
-  renderTable(type, data);
-}
-
-function renderTable(type, data) {
-  const id = type === "80" ? "table80" : type === "100" ? "table100" : "table120";
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.innerHTML = data.map(d =>
-    `<tr>
-      <td><strong>${d.rep}</strong></td>
-      <td><strong class="mono">${d.sym}</strong></td>
-      <td>${Number(d.L).toFixed(2)}</td>
-      <td><strong>${d.poids}</strong></td>
-      <td class="small">${d.plan || ""}</td>
-    </tr>`
-  ).join('');
-}
-
-function fillTables() {
-  renderTable("80", data80);
-  renderTable("100", data100);
-  renderTable("120", data120);
-}
-/* fillTables called after load */
-
-fillTables();
-</script>
 
 <script>
 if ('serviceWorker' in navigator) {
@@ -1934,15 +1279,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<div class="version-badge">v1.4.2</div>
-<script>/* force massifs load */
-setTimeout(function(){
-  if (typeof loadMassifsFromSupabase === 'function') {
-    loadMassifsFromSupabase();
-  } else if (window.__massifsBadge) {
-    window.__massifsBadge('Fonction loadMassifs absente', false);
-  }
-}, 300);
-</script>
+<div class="version-badge">v1.5.1</div>
 </body>
 </html>
