@@ -275,7 +275,7 @@ window.addEventListener("error", function(ev) {
 
 <div id="home" class="home-screen">
   <h1>Outils SNCF</h1>
-  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.5.1</span></p>
+  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.5.2</span></p>
   <div class="home-cards">
     <div class="home-card massifs" onclick="openApp('massifs')">
       <div class="icon">🏗️</div>
@@ -512,72 +512,133 @@ function drawMassif(d) {
     ctx.fillText('MASSIF CYLINDRIQUE', cx, 16);
 
   } else if (hasA2) {
-    // ===== TALUS – trapèze =====
+    // ===== TALUS – coupe : côté VOIE vertical, côté CHAMPS en biais =====
+    // a  = largeur en tête (arasement)
+    // a2 = largeur en pied (base)
+    // côté voie (gauche) = face verticale
+    // côté champs (droite) = face en pente (talus)
     const topW = a * scale;
-    const botW = a2 * scale;
+    const botW = Math.max(a2, a) * scale;
     const rh = h * scale;
-    const y = groundY - rh;
-    const xL = cx - botW/2;
-    const xR = cx + botW/2;
-    const tL = cx - topW/2;
-    const tR = cx + topW/2;
+    const yTop = groundY - rh;
 
-    // pente de talus (côté champs) – ligne de sol en pente légère
+    // ancrage à gauche = côté voie (horizontal / vertical)
+    const xVoie = Math.max(70, (W - botW) / 2 - 10); // marge pour cotation H
+    const xBaseR = xVoie + botW;
+    const xTopL = xVoie;              // même abscisse → face verticale côté voie
+    const xTopR = xVoie + topW;       // tête plus étroite → biais côté champs
+
+    // sol côté champs (ligne de pente au-delà du massif)
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 1.2;
-    ctx.setLineDash([4,3]);
+    ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    ctx.moveTo(16, groundY - 18);
-    ctx.lineTo(xL, groundY);
+    ctx.moveTo(xBaseR, groundY);
+    ctx.lineTo(Math.min(W - 16, xBaseR + 50), groundY - 22);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '9px system-ui';
+    ctx.textAlign = 'left';
+    ctx.fillText('talus', Math.min(W - 40, xBaseR + 28), groundY - 26);
 
-    // béton
+    // béton trapèze asymétrique
     ctx.fillStyle = '#e2e8f0';
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(tL, y);
-    ctx.lineTo(tR, y);
-    ctx.lineTo(xR, groundY);
-    ctx.lineTo(xL, groundY);
+    ctx.moveTo(xTopL, yTop);
+    ctx.lineTo(xTopR, yTop);
+    ctx.lineTo(xBaseR, groundY);
+    ctx.lineTo(xVoie, groundY);
     ctx.closePath();
-    ctx.fill(); ctx.stroke();
+    ctx.fill();
+    ctx.stroke();
 
     // hachures
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 0.7;
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(tL, y); ctx.lineTo(tR, y); ctx.lineTo(xR, groundY); ctx.lineTo(xL, groundY); ctx.closePath();
+    ctx.moveTo(xTopL, yTop); ctx.lineTo(xTopR, yTop);
+    ctx.lineTo(xBaseR, groundY); ctx.lineTo(xVoie, groundY);
+    ctx.closePath();
     ctx.clip();
-    for (let yy = y + 5; yy < groundY; yy += 7) {
-      ctx.beginPath(); ctx.moveTo(xL - 10, yy); ctx.lineTo(xR + 10, yy); ctx.stroke();
+    for (let yy = yTop + 6; yy < groundY; yy += 7) {
+      ctx.beginPath();
+      ctx.moveTo(xVoie - 4, yy);
+      ctx.lineTo(xBaseR + 4, yy);
+      ctx.stroke();
     }
     ctx.restore();
 
-    drawPole(y);
+    // face voie (rappel vertical)
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(xVoie, yTop);
+    ctx.lineTo(xVoie, groundY);
+    ctx.stroke();
 
-    // cotes
-    dimH(tL, tR, y - 14, 'a = ' + fmt(a), '#7c3aed');
-    dimH(xL, xR, groundY + 18, 'a2 = ' + fmt(a2), '#7c3aed');
-    dimV(xR + 16, y, groundY, 'H = ' + fmt(h), '#0369a1');
+    // poteau centré sur la tête (pas sur toute la base)
+    const poleX = (xTopL + xTopR) / 2;
+    const pw = 10, ph = 34;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(poleX - pw / 2, yTop - ph, pw, ph);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(poleX - 14, yTop - 6, 28, 6);
+
+    // --- cotations hors volume ---
+    // a (tête) AU-DESSUS, décalé du poteau
+    dimH(xTopL, xTopR, yTop - 18, 'a = ' + fmt(a), '#7c3aed');
+
+    // a2 (base) sous le sol
+    dimH(xVoie, xBaseR, groundY + 18, 'a2 = ' + fmt(a2), '#7c3aed');
+
+    // H à GAUCHE de la face voie (pas à droite)
+    dimV(xVoie - 18, yTop, groundY, 'H = ' + fmt(h), '#0369a1');
+
+    // b : côté droit, mais PLUS BAS et décalé pour ne pas croiser H
     if (b) {
-      ctx.fillStyle = '#0369a1';
+      const bx = xBaseR + 14;
+      const by = groundY - Math.min(rh * 0.35, 36);
+      ctx.strokeStyle = '#b45309';
+      ctx.fillStyle = '#b45309';
+      ctx.lineWidth = 1;
+      // petite flèche horizontale « profondeur »
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + 22, by);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bx + 22, by);
+      ctx.lineTo(bx + 16, by - 4);
+      ctx.lineTo(bx + 16, by + 4);
+      ctx.closePath();
+      ctx.fill();
       ctx.font = 'bold 11px system-ui';
       ctx.textAlign = 'left';
-      ctx.fillText('b = ' + fmt(b) + ' m', xR + 16, y + rh * 0.55);
+      ctx.fillText('b = ' + fmt(b) + ' m', bx + 26, by + 4);
     }
+
+    // labels côté voie / champs
+    ctx.fillStyle = '#64748b';
+    ctx.font = '9px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('côté voie', xVoie + 28, yTop + 14);
+    ctx.fillText('côté champs', xTopR + (xBaseR - xTopR) * 0.55, yTop + rh * 0.42);
+
     if (dd != null) {
       ctx.fillStyle = '#b45309';
       ctx.font = 'bold 10px system-ui';
       ctx.textAlign = 'center';
-      ctx.fillText('d = ' + fmt(dd), cx, groundY + 34);
+      ctx.fillText('d = ' + fmt(dd), (xVoie + xBaseR) / 2, groundY + 34);
     }
+
     ctx.fillStyle = '#64748b';
     ctx.font = '10px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('MASSIF EN TALUS  (coupe)', cx, 16);
+    ctx.fillText('MASSIF EN TALUS  (coupe · voie à gauche)', cx, 16);
 
   } else {
     // ===== PARALLÉLIPÉDIQUE – rectangle + perspective légère =====
@@ -1156,7 +1217,7 @@ document.addEventListener('focusin', function(e) {
 
 
 <script>
-const APP_VERSION = "1.5.1";
+const APP_VERSION = "1.5.2";
 const SUPABASE_URL = "https://thbqkeugjvsxbryfnzuo.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_2-Ij-nrTPeK6rB-kSD-QTg_b42zNakq";
 
@@ -1249,7 +1310,7 @@ async function loadMassifsFromSupabase() {
     DATA = mapped;
     console.log("[massifs] OK", mapped.length);
     if (window.__massifsBadge) {
-      window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v1.5.1", true);
+      window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v1.5.2", true);
     }
   } catch (e) {
     console.error("[massifs] KO", e);
@@ -1279,6 +1340,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<div class="version-badge">v1.5.1</div>
+<div class="version-badge">v1.5.2</div>
 </body>
 </html>
