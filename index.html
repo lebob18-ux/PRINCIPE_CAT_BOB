@@ -265,7 +265,7 @@
 
 <div id="home" class="home-screen">
   <h1>Outils SNCF</h1>
-  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.4.1</span></p>
+  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.4.2</span></p>
   <div class="home-cards">
     <div class="home-card massifs" onclick="openApp('massifs')">
       <div class="icon">🏗️</div>
@@ -1574,7 +1574,7 @@ document.getElementById('btn-filtre').addEventListener('click', () => {
 
 <script>
 /* ===== SUPABASE + CONSOLES DATA ===== */
-const APP_VERSION = "1.4.1";
+const APP_VERSION = "1.4.2";
 const SUPABASE_URL = "https://thbqkeugjvsxbryfnzuo.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_2-Ij-nrTPeK6rB-kSD-QTg_b42zNakq";
 
@@ -1634,13 +1634,14 @@ function setDataSourceBadge(src, n) {
 }
 
 
+
 async function loadMassifsFromSupabase() {
   try {
-    let all = [];
-    let from = 0;
-    const pageSize = 1000;
+    var all = [];
+    var from = 0;
+    var pageSize = 1000;
     while (true) {
-      const res = await fetch(
+      var res = await fetch(
         SUPABASE_URL + "/rest/v1/massifs?select=type,categorie,source,a,a2,a3,b,b1,b2,d,H,V,moment,page,titre,notes&order=id&offset=" + from + "&limit=" + pageSize,
         {
           headers: {
@@ -1652,66 +1653,52 @@ async function loadMassifsFromSupabase() {
         }
       );
       if (!res.ok) throw new Error("HTTP " + res.status);
-      const rows = await res.json();
+      var rows = await res.json();
       if (!rows.length) break;
       all = all.concat(rows);
       if (rows.length < pageSize) break;
       from += pageSize;
     }
     if (!all.length) throw new Error("empty");
-    const mapped = all.map(r => ({
-      type: r.type,
-      categorie: r.categorie || "",
-      source: r.source || "",
-      a: r.a != null ? Number(r.a) : null,
-      a2: r.a2 != null ? Number(r.a2) : null,
-      a3: r.a3 != null ? Number(r.a3) : null,
-      b: r.b != null ? Number(r.b) : null,
-      b1: r.b1 != null ? Number(r.b1) : null,
-      b2: r.b2 != null ? Number(r.b2) : null,
-      d: r.d != null ? Number(r.d) : null,
-      H: (r.H != null ? r.H : r.h) != null ? Number(r.H != null ? r.H : r.h) : null,
-      V: (r.V != null ? r.V : r.v) != null ? Number(r.V != null ? r.V : r.v) : null,
-      moment: r.moment != null ? Number(r.moment) : null,
-      page: r.page != null ? Number(r.page) : null,
-      titre: r.titre || "",
-      notes: r.notes || ""
-    }));
-    // Remplace la liste utilisée par l'UI
+    var mapped = all.map(function(r) {
+      return {
+        type: r.type,
+        categorie: r.categorie || "",
+        source: r.source || "",
+        a: r.a != null ? Number(r.a) : null,
+        a2: r.a2 != null ? Number(r.a2) : null,
+        a3: r.a3 != null ? Number(r.a3) : null,
+        b: r.b != null ? Number(r.b) : null,
+        b1: r.b1 != null ? Number(r.b1) : null,
+        b2: r.b2 != null ? Number(r.b2) : null,
+        d: r.d != null ? Number(r.d) : null,
+        H: r.H != null ? Number(r.H) : (r.h != null ? Number(r.h) : null),
+        V: r.V != null ? Number(r.V) : (r.v != null ? Number(r.v) : null),
+        moment: r.moment != null ? Number(r.moment) : null,
+        page: r.page != null ? Number(r.page) : null,
+        titre: r.titre || "",
+        notes: r.notes || ""
+      };
+    });
     window.DATA = mapped;
     DATA = mapped;
-    console.log("[massifs] Supabase OK", mapped.length, "ex 2Ne", mapped.filter(x => x.type === "2Ne"));
-    if (window.__massifsBadge) window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v" + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?"), true);
-    else if (typeof setDataSourceBadge === "function") setDataSourceBadge("Massifs Supabase", mapped.length);
-    if (typeof setDataSourceBadge === "function") {
-      setDataSourceBadge("Massifs Supabase", mapped.length);
-    } else {
-      let el = document.getElementById("data-source-badge");
-      if (!el) {
-        el = document.createElement("div");
-        el.id = "data-source-badge";
-        el.style.cssText = "position:fixed;bottom:8px;left:10px;z-index:100;font-size:0.72rem;color:#e2e8f0;background:rgba(15,23,42,0.92);border:1px solid #334155;border-radius:8px;padding:4px 10px";
-        document.body.appendChild(el);
-      }
-      el.textContent = "Massifs: Supabase · " + mapped.length + " · v" + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?");
+    console.log("[massifs] Supabase OK", mapped.length);
+    if (window.__massifsBadge) {
+      window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v" + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?"), true);
     }
   } catch (e) {
     console.error("[massifs] Supabase KO", e);
     DATA = [];
     window.DATA = [];
-    let el = document.getElementById("data-source-badge");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "data-source-badge";
-      el.style.cssText = "position:fixed;bottom:8px;left:10px;z-index:999;font-size:0.75rem;color:#fff;background:#b91c1c;border-radius:8px;padding:6px 12px";
-      document.body.appendChild(el);
+    if (window.__massifsBadge) {
+      window.__massifsBadge("Massifs: ERREUR — " + (e && e.message ? e.message : e), false);
     }
-    if (window.__massifsBadge) window.__massifsBadge("Massifs: ERREUR — " + (e && e.message ? e.message : e), false);
-    else el.textContent = "Massifs: ERREUR Supabase — " + (e && e.message ? e.message : e);
   }
 }
 
 
+loadConsolesFromSupabasewindow.loadMassifsFromSupabase = loadMassifsFromSupabase;
+window.loadConsolesFromSupabase = loadConsolesFromSupabase;
 loadConsolesFromSupabase();
 loadMassifsFromSupabase();
 </script>
@@ -1947,7 +1934,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<div class="version-badge">v1.4.1</div>
+<div class="version-badge">v1.4.2</div>
 <script>/* force massifs load */
 setTimeout(function(){
   if (typeof loadMassifsFromSupabase === 'function') {
