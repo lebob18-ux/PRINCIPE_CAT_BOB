@@ -275,7 +275,7 @@ window.addEventListener("error", function(ev) {
 
 <div id="home" class="home-screen">
   <h1>Outils SNCF</h1>
-  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.5.2</span></p>
+  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.6.0</span></p>
   <div class="home-cards">
     <div class="home-card massifs" onclick="openApp('massifs')">
       <div class="icon">🏗️</div>
@@ -925,6 +925,7 @@ document.getElementById('btn-moment').addEventListener('click', () => {
           <th onclick="sortTable('80','L')">L (m)</th>
           <th onclick="sortTable('80','poids')">Poids (kg)</th>
           <th>Plan</th>
+          <th title="Stock multi-lieux">Stock</th>
         </tr>
       </thead>
       <tbody id="table80"></tbody>
@@ -941,6 +942,7 @@ document.getElementById('btn-moment').addEventListener('click', () => {
           <th onclick="sortTable('100','L')">L (m)</th>
           <th onclick="sortTable('100','poids')">Poids (kg)</th>
           <th>Plan</th>
+          <th title="Stock multi-lieux">Stock</th>
         </tr>
       </thead>
       <tbody id="table100"></tbody>
@@ -957,6 +959,7 @@ document.getElementById('btn-moment').addEventListener('click', () => {
           <th onclick="sortTable('120','L')">L (m)</th>
           <th onclick="sortTable('120','poids')">Poids (kg)</th>
           <th>Plan</th>
+          <th title="Stock multi-lieux">Stock</th>
         </tr>
       </thead>
       <tbody id="table120"></tbody>
@@ -1172,6 +1175,7 @@ function renderTable(type, data) {
       <td>${Number(d.L).toFixed(2)}</td>
       <td><strong>${d.poids}</strong></td>
       <td class="small">${d.plan || ""}</td>
+      <td>${typeof stockBtnHtml === "function" ? stockBtnHtml(d.rep, type) : ""}</td>
     </tr>`
   ).join('');
 }
@@ -1217,7 +1221,7 @@ document.addEventListener('focusin', function(e) {
 
 
 <script>
-const APP_VERSION = "1.5.2";
+const APP_VERSION = "1.6.0";
 const SUPABASE_URL = "https://thbqkeugjvsxbryfnzuo.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_2-Ij-nrTPeK6rB-kSD-QTg_b42zNakq";
 
@@ -1310,7 +1314,7 @@ async function loadMassifsFromSupabase() {
     DATA = mapped;
     console.log("[massifs] OK", mapped.length);
     if (window.__massifsBadge) {
-      window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v1.5.2", true);
+      window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v1.6.0", true);
     }
   } catch (e) {
     console.error("[massifs] KO", e);
@@ -1321,6 +1325,181 @@ async function loadMassifsFromSupabase() {
     }
   }
 }
+
+
+/* ===== STOCKS CONSOLES ===== */
+var STOCKS = []; // {id, repere, serie, lieu, quantite, notes, updated_at}
+
+function stockTotalFor(rep) {
+  var t = 0;
+  STOCKS.forEach(function(s) {
+    if (String(s.repere) === String(rep)) t += Number(s.quantite) || 0;
+  });
+  return t;
+}
+function stocksFor(rep) {
+  return STOCKS.filter(function(s) { return String(s.repere) === String(rep); });
+}
+function stockBtnHtml(rep, serie) {
+  var tot = stockTotalFor(rep);
+  var has = tot > 0;
+  var bg = has ? "rgba(16,185,129,0.2)" : "rgba(148,163,184,0.12)";
+  var color = has ? "#6ee7b7" : "#94a3b8";
+  var label = has ? ("📦 " + tot) : "📦";
+  return '<button type="button" title="Voir / modifier le stock" onclick="openStockModal(\'' +
+    String(rep).replace(/'/g, "\\'") + '\',\'' + String(serie) + '\')" style="border:1px solid ' +
+    color + ';background:' + bg + ';color:' + color +
+    ';border-radius:8px;padding:3px 8px;cursor:pointer;font-size:0.78rem;white-space:nowrap">' +
+    label + '</button>';
+}
+
+async function loadStocksFromSupabase() {
+  try {
+    var res = await fetch(
+      SUPABASE_URL + "/rest/v1/stocks_consoles?select=id,repere,serie,lieu,quantite,notes,updated_at&order=lieu",
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: "Bearer " + SUPABASE_ANON_KEY,
+          Accept: "application/json"
+        },
+        cache: "no-store"
+      }
+    );
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    STOCKS = await res.json();
+    console.log("[stocks] OK", STOCKS.length);
+    if (typeof fillTables === "function") fillTables();
+  } catch (e) {
+    console.warn("[stocks] KO", e);
+    STOCKS = [];
+  }
+}
+
+function openStockModal(rep, serie) {
+  var modal = document.getElementById("stock-modal");
+  if (!modal) return;
+  modal.style.display = "flex";
+  modal.dataset.rep = rep;
+  modal.dataset.serie = serie || "";
+  document.getElementById("stock-modal-rep").textContent = rep;
+  document.getElementById("stock-modal-meta").textContent =
+    (serie ? ("Série U de " + serie + " · ") : "") + "plusieurs lieux possibles";
+  document.getElementById("stock-lieu").value = "";
+  document.getElementById("stock-qte").value = "";
+  document.getElementById("stock-notes").value = "";
+  document.getElementById("stock-msg").textContent = "";
+  renderStockList(rep);
+}
+function closeStockModal() {
+  var modal = document.getElementById("stock-modal");
+  if (modal) modal.style.display = "none";
+}
+function renderStockList(rep) {
+  var list = document.getElementById("stock-modal-list");
+  var rows = stocksFor(rep);
+  if (!rows.length) {
+    list.innerHTML = '<p style="color:#94a3b8;font-size:0.85rem">Aucun stock enregistré pour ce repère.</p>';
+    return;
+  }
+  var tot = stockTotalFor(rep);
+  list.innerHTML =
+    '<div style="font-size:0.8rem;color:#6ee7b7;margin-bottom:8px">Total : <strong>' + tot + '</strong></div>' +
+    rows.map(function(s) {
+      var maj = s.updated_at ? String(s.updated_at).slice(0, 16).replace("T", " ") : "";
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #2d3a4f;font-size:0.88rem">' +
+        '<div><strong>' + (s.lieu || "") + '</strong>' +
+        (s.notes ? (' <span style="color:#94a3b8">· ' + s.notes + '</span>') : '') +
+        (maj ? ('<div style="font-size:0.72rem;color:#64748b">maj ' + maj + '</div>') : '') +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:8px">' +
+        '<strong style="color:#93c5fd">' + s.quantite + '</strong>' +
+        '<button type="button" onclick="deleteStockLine(' + s.id + ')" style="background:transparent;border:1px solid #ef4444;color:#fca5a5;border-radius:6px;padding:2px 6px;cursor:pointer;font-size:0.72rem">suppr</button>' +
+        '</div></div>';
+    }).join("");
+}
+
+async function saveStockLine() {
+  var modal = document.getElementById("stock-modal");
+  var rep = modal && modal.dataset.rep;
+  var serie = modal && modal.dataset.serie;
+  var lieu = (document.getElementById("stock-lieu").value || "").trim();
+  var qte = parseInt(document.getElementById("stock-qte").value, 10);
+  var notes = (document.getElementById("stock-notes").value || "").trim();
+  var msg = document.getElementById("stock-msg");
+  if (!rep) return;
+  if (!lieu) { msg.textContent = "Indique un lieu."; msg.style.color = "#fbbf24"; return; }
+  if (isNaN(qte) || qte < 0) { msg.textContent = "Quantité invalide."; msg.style.color = "#fbbf24"; return; }
+
+  // Si même lieu existe → PATCH, sinon POST
+  var existing = STOCKS.find(function(s) {
+    return String(s.repere) === String(rep) && String(s.lieu).toLowerCase() === lieu.toLowerCase();
+  });
+  try {
+    var res;
+    if (existing) {
+      res = await fetch(SUPABASE_URL + "/rest/v1/stocks_consoles?id=eq." + existing.id, {
+        method: "PATCH",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: "Bearer " + SUPABASE_ANON_KEY,
+          "Content-Type": "application/json",
+          Prefer: "return=representation"
+        },
+        body: JSON.stringify({ quantite: qte, notes: notes || null, serie: serie || existing.serie || null })
+      });
+    } else {
+      res = await fetch(SUPABASE_URL + "/rest/v1/stocks_consoles", {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: "Bearer " + SUPABASE_ANON_KEY,
+          "Content-Type": "application/json",
+          Prefer: "return=representation"
+        },
+        body: JSON.stringify({
+          repere: String(rep),
+          serie: serie || null,
+          lieu: lieu,
+          quantite: qte,
+          notes: notes || null
+        })
+      });
+    }
+    if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 120));
+    msg.textContent = "Enregistré.";
+    msg.style.color = "#6ee7b7";
+    await loadStocksFromSupabase();
+    renderStockList(rep);
+  } catch (e) {
+    msg.textContent = "Erreur: " + (e.message || e);
+    msg.style.color = "#fca5a5";
+  }
+}
+
+async function deleteStockLine(id) {
+  if (!confirm("Supprimer cette ligne de stock ?")) return;
+  var modal = document.getElementById("stock-modal");
+  var rep = modal && modal.dataset.rep;
+  try {
+    var res = await fetch(SUPABASE_URL + "/rest/v1/stocks_consoles?id=eq." + id, {
+      method: "DELETE",
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: "Bearer " + SUPABASE_ANON_KEY
+      }
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    await loadStocksFromSupabase();
+    if (rep) renderStockList(rep);
+  } catch (e) {
+    alert("Suppression impossible: " + e.message);
+  }
+}
+
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape") closeStockModal();
+});
 
 window.loadMassifsFromSupabase = loadMassifsFromSupabase;
 window.loadConsolesFromSupabase = loadConsolesFromSupabase;
@@ -1340,6 +1519,27 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<div class="version-badge">v1.5.2</div>
+<div class="version-badge">v1.6.0</div>
+
+<!-- Modal stocks consoles -->
+<div id="stock-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;padding:16px">
+  <div style="background:#1a2332;border:1px solid #2d3a4f;border-radius:14px;max-width:480px;width:100%;max-height:90vh;overflow:auto;padding:18px;color:#e2e8f0;font-family:system-ui,sans-serif">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0;font-size:1.05rem;color:#fff">Stock · <span id="stock-modal-rep"></span></h3>
+      <button type="button" onclick="closeStockModal()" style="background:transparent;border:none;color:#94a3b8;font-size:1.4rem;cursor:pointer;line-height:1">&times;</button>
+    </div>
+    <p id="stock-modal-meta" style="color:#94a3b8;font-size:0.82rem;margin:0 0 12px"></p>
+    <div id="stock-modal-list" style="margin-bottom:14px"></div>
+    <div style="border-top:1px solid #2d3a4f;padding-top:12px">
+      <div style="font-size:0.8rem;color:#94a3b8;margin-bottom:8px">Ajouter / mettre à jour un lieu</div>
+      <input id="stock-lieu" type="text" placeholder="Lieu (ex. Dépôt A)" style="width:100%;margin-bottom:8px;padding:10px;border-radius:8px;border:1px solid #2d3a4f;background:#0f172a;color:#e2e8f0;box-sizing:border-box">
+      <input id="stock-qte" type="number" min="0" step="1" placeholder="Quantité" style="width:100%;margin-bottom:8px;padding:10px;border-radius:8px;border:1px solid #2d3a4f;background:#0f172a;color:#e2e8f0;box-sizing:border-box">
+      <input id="stock-notes" type="text" placeholder="Notes (optionnel)" style="width:100%;margin-bottom:10px;padding:10px;border-radius:8px;border:1px solid #2d3a4f;background:#0f172a;color:#e2e8f0;box-sizing:border-box">
+      <button type="button" onclick="saveStockLine()" style="width:100%;padding:10px;border-radius:8px;border:none;background:#3b82f6;color:#fff;font-weight:600;cursor:pointer">Enregistrer</button>
+      <p id="stock-msg" style="font-size:0.78rem;margin:8px 0 0;color:#94a3b8"></p>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
