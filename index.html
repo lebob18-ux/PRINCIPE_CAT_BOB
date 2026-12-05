@@ -279,7 +279,7 @@ window.addEventListener("error", function(ev) {
 
 <div id="home" class="home-screen">
   <h1>Outils SNCF</h1>
-  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.8.4</span></p>
+  <p class="home-sub">Choisis l’outil de recherche · <span style="color:#38bdf8">v1.8.6</span></p>
   <div class="home-cards">
     <div class="home-card massifs" onclick="openApp('massifs')">
       <div class="icon">🏗️</div>
@@ -358,14 +358,19 @@ window.addEventListener("error", function(ev) {
 <script>
 var DATA = []; // online only — pas de base locale
 
-document.querySelectorAll('.tab').forEach(t => {
-  t.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
-    t.classList.add('active');
-    document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+(function() {
+  var root = document.getElementById('app-massifs');
+  if (!root) return;
+  root.querySelectorAll('.tab[data-tab]').forEach(function(t) {
+    t.addEventListener('click', function() {
+      root.querySelectorAll('.tab').forEach(function(x) { x.classList.remove('active'); });
+      root.querySelectorAll('.panel').forEach(function(x) { x.classList.remove('active'); });
+      t.classList.add('active');
+      var panel = document.getElementById('panel-' + t.dataset.tab);
+      if (panel) panel.classList.add('active');
+    });
   });
-});
+})();
 
 function fmt(v) {
   if (v == null || v === '') return '–';
@@ -399,10 +404,15 @@ function cardHTML(d) {
 function bindCards(container) {
   container.querySelectorAll('.card').forEach(c => {
     c.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-      document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
-      document.querySelector('[data-tab="type"]').classList.add('active');
-      document.getElementById('panel-type').classList.add('active');
+      var root = document.getElementById('app-massifs');
+      if (root) {
+        root.querySelectorAll('.tab').forEach(function(x) { x.classList.remove('active'); });
+        root.querySelectorAll('.panel').forEach(function(x) { x.classList.remove('active'); });
+      }
+      var tabType = document.querySelector('#app-massifs [data-tab="type"]');
+      if (tabType) tabType.classList.add('active');
+      var panelType = document.getElementById('panel-type');
+      if (panelType) panelType.classList.add('active');
       document.getElementById('typeInput').value = c.dataset.type;
       showType(c.dataset.type);
     });
@@ -1062,10 +1072,13 @@ const plansExtra = [
 ];
 
 function showTab(id) {
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  event.target.classList.add('active');
+  var root = document.getElementById('app-consoles');
+  if (!root) return;
+  root.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
+  root.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  var panel = document.getElementById(id);
+  if (panel) panel.classList.add('active');
+  if (typeof event !== 'undefined' && event && event.target) event.target.classList.add('active');
 }
 
 function badge(t) {
@@ -1259,12 +1272,15 @@ function renderTable(type, data) {
   ).join('');
 }
 
+var data80 = data80 || [];
+var data100 = data100 || [];
+var data120 = data120 || [];
 function fillTables() {
   renderTable("80", data80);
   renderTable("100", data100);
   renderTable("120", data120);
 }
-fillTables();
+try { fillTables(); } catch (e) { console.warn('fillTables init', e); }
 </script>
 
 </div>
@@ -1305,17 +1321,21 @@ document.addEventListener('focusin', function(e) {
 
 
 <script>
-const APP_VERSION = "1.8.4";
+const APP_VERSION = "1.8.6";
 const SUPABASE_URL = "https://thbqkeugjvsxbryfnzuo.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_2-Ij-nrTPeK6rB-kSD-QTg_b42zNakq";
 
-var data80 = []; var data100 = []; var data120 = [];
+// Consoles data (global)
+var data80 = [];
+var data100 = [];
+var data120 = [];
+var STOCKS = [];
 
 function rowToItem(r) {
   return {
     rep: String(r.repere || r.rep || ""),
     sym: String(r.symbole || r.sym || ""),
-    L: Number(r.L != null ? r.L : r.l),
+    L: Number(r.l != null ? r.l : r.L),
     poids: Number(r.poids),
     plan: r.plan || ""
   };
@@ -1328,14 +1348,14 @@ async function loadConsolesFromSupabase() {
       {
         headers: {
           apikey: SUPABASE_ANON_KEY,
-          Authorization: "Bearer " + SUPABASE_ANON_KEY
+          Authorization: "Bearer " + SUPABASE_ANON_KEY,
+          Accept: "application/json"
         },
         cache: "no-store"
       }
     );
     if (!res.ok) throw new Error("HTTP " + res.status);
     var rows = await res.json();
-    if (!rows.length) throw new Error("empty consoles");
     data80 = rows.filter(function(r) { return String(r.serie) === "80"; }).map(rowToItem);
     data100 = rows.filter(function(r) { return String(r.serie) === "100"; }).map(rowToItem);
     data120 = rows.filter(function(r) { return String(r.serie) === "120"; }).map(rowToItem);
@@ -1397,22 +1417,14 @@ async function loadMassifsFromSupabase() {
     window.DATA = mapped;
     DATA = mapped;
     console.log("[massifs] OK", mapped.length);
-    if (window.__massifsBadge) {
-      window.__massifsBadge("Massifs: Supabase · " + mapped.length + " · v1.8.4", true);
-    }
+    if (window.__massifsBadge) window.__massifsBadge("Massifs: Supabase · " + mapped.length, true);
   } catch (e) {
     console.error("[massifs] KO", e);
-    DATA = [];
     window.DATA = [];
-    if (window.__massifsBadge) {
-      window.__massifsBadge("Massifs: ERREUR — " + (e && e.message ? e.message : String(e)), false);
-    }
+    DATA = [];
+    if (window.__massifsBadge) window.__massifsBadge("Massifs: erreur Supabase", false);
   }
 }
-
-
-/* ===== STOCKS CONSOLES ===== */
-var STOCKS = []; // {id, repere, serie, lieu, quantite, notes, updated_at}
 
 function stockTotalFor(rep) {
   var t = 0;
@@ -1431,7 +1443,7 @@ function stockBtnHtml(rep, serie) {
   var color = has ? "#6ee7b7" : "#94a3b8";
   var label = has ? ("📦 " + tot) : "📦";
   return '<button type="button" title="Voir / modifier le stock" onclick="openStockModal(\'' +
-    String(rep).replace(/'/g, "\\'") + '\',\'' + String(serie) + '\')" style="border:1px solid ' +
+    String(rep).replace(/'/g, "\'") + '\',\'' + String(serie) + '\')" style="border:1px solid ' +
     color + ';background:' + bg + ';color:' + color +
     ';border-radius:8px;padding:3px 8px;cursor:pointer;font-size:0.78rem;white-space:nowrap">' +
     label + '</button>';
@@ -1481,6 +1493,7 @@ function closeStockModal() {
 }
 function renderStockList(rep) {
   var list = document.getElementById("stock-modal-list");
+  if (!list) return;
   var rows = stocksFor(rep);
   if (!rows.length) {
     list.innerHTML = '<p style="color:#94a3b8;font-size:0.85rem">Aucun stock enregistré pour ce repère.</p>';
@@ -1514,8 +1527,6 @@ async function saveStockLine() {
   if (!rep) return;
   if (!lieu) { msg.textContent = "Indique un lieu."; msg.style.color = "#fbbf24"; return; }
   if (isNaN(qte) || qte < 0) { msg.textContent = "Quantité invalide."; msg.style.color = "#fbbf24"; return; }
-
-  // Si même lieu existe → PATCH, sinon POST
   var existing = STOCKS.find(function(s) {
     return String(s.repere) === String(rep) && String(s.lieu).toLowerCase() === lieu.toLowerCase();
   });
@@ -1553,64 +1564,7 @@ async function saveStockLine() {
     if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 120));
     msg.textContent = "Enregistré.";
     msg.style.color = "#6ee7b7";
-    await 
-async function loadAlimFromSupabase() {
-  try {
-    var all = [];
-    var from = 0;
-    var pageSize = 1000;
-    while (true) {
-      var res = await fetch(
-        SUPABASE_URL + "/rest/v1/alimentation?select=plan,rep,feuille,desig,variante,cat,feeder,nb,detail,lib,obs&order=plan,rep&offset=" + from + "&limit=" + pageSize,
-        {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: "Bearer " + SUPABASE_ANON_KEY,
-            Accept: "application/json"
-          },
-          cache: "no-store"
-        }
-      );
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      var rows = await res.json();
-      if (!rows.length) break;
-      all = all.concat(rows);
-      if (rows.length < pageSize) break;
-      from += pageSize;
-    }
-    if (!all.length) throw new Error("empty");
-    DATA_ALIM = all.map(function(r) {
-      return {
-        plan: r.plan != null ? Number(r.plan) : null,
-        rep: r.rep != null ? Number(r.rep) : null,
-        feuille: r.feuille != null ? Number(r.feuille) : null,
-        desig: r.desig || "",
-        variante: r.variante || "",
-        cat: r.cat || "",
-        feeder: r.feeder || "",
-        nb: r.nb != null ? Number(r.nb) : 0,
-        detail: r.detail || "",
-        lib: r.lib || "",
-        obs: r.obs || ""
-      };
-    });
-    console.log("[alim] Supabase OK", DATA_ALIM.length);
-    if (window.__massifsBadge) {
-      /* optional: don't override massifs badge */
-    }
-    var sub = document.querySelector("#app-alim .sub");
-    if (sub) sub.textContent = "34405 VP · 34411 Aig · " + DATA_ALIM.length + " repères (Supabase)";
-  } catch (e) {
-    console.error("[alim] Supabase KO", e);
-    DATA_ALIM = [];
-    var sub = document.querySelector("#app-alim .sub");
-    if (sub) sub.textContent = "Erreur chargement Supabase alimentation";
-  }
-}
-window.loadAlimFromSupabase = loadAlimFromSupabase;
-
-loadStocksFromSupabase();
-loadAlimFromSupabase();
+    await loadStocksFromSupabase();
     renderStockList(rep);
   } catch (e) {
     msg.textContent = "Erreur: " + (e.message || e);
@@ -1631,7 +1585,13 @@ async function deleteStockLine(id) {
       }
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
-    await 
+    await loadStocksFromSupabase();
+    if (rep) renderStockList(rep);
+  } catch (e) {
+    alert("Suppression impossible: " + e.message);
+  }
+}
+
 async function loadAlimFromSupabase() {
   try {
     var all = [];
@@ -1673,9 +1633,6 @@ async function loadAlimFromSupabase() {
       };
     });
     console.log("[alim] Supabase OK", DATA_ALIM.length);
-    if (window.__massifsBadge) {
-      /* optional: don't override massifs badge */
-    }
     var sub = document.querySelector("#app-alim .sub");
     if (sub) sub.textContent = "34405 VP · 34411 Aig · " + DATA_ALIM.length + " repères (Supabase)";
   } catch (e) {
@@ -1685,25 +1642,17 @@ async function loadAlimFromSupabase() {
     if (sub) sub.textContent = "Erreur chargement Supabase alimentation";
   }
 }
-window.loadAlimFromSupabase = loadAlimFromSupabase;
-
-loadStocksFromSupabase();
-loadAlimFromSupabase();
-    if (rep) renderStockList(rep);
-  } catch (e) {
-    alert("Suppression impossible: " + e.message);
-  }
-}
-
-document.addEventListener("keydown", function(e) {
-  if (e.key === "Escape") closeStockModal();
-});
 
 window.loadMassifsFromSupabase = loadMassifsFromSupabase;
 window.loadConsolesFromSupabase = loadConsolesFromSupabase;
+window.loadStocksFromSupabase = loadStocksFromSupabase;
+window.loadAlimFromSupabase = loadAlimFromSupabase;
 
+// Bootstrap
 loadConsolesFromSupabase();
 loadMassifsFromSupabase();
+loadStocksFromSupabase();
+loadAlimFromSupabase();
 </script>
 
 
@@ -1717,7 +1666,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<div class="version-badge">v1.8.4</div>
+<div class="version-badge">v1.8.6</div>
 
 
 <div id="app-alim" class="app-view">
