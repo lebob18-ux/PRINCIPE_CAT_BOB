@@ -245,6 +245,32 @@
 <script src="./admin-auth.js"></script>
 </head>
 <body>
+
+<div id="auth-gate" style="position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.96);font-family:system-ui,sans-serif;color:#e2e8f0;">
+  <div style="width:100%;max-width:420px;background:#1e293b;border:1px solid #475569;border-radius:18px;padding:22px;box-shadow:0 20px 60px #0008;">
+    <h2 style="margin:0 0 6px;text-align:center;color:#38bdf8;">Outils SNCF</h2>
+    <p style="margin:0 0 18px;text-align:center;color:#94a3b8;font-size:.88rem;">Connexion sécurisée · PRINCIPE_CAT_BOB</p>
+    <div id="auth-register-fields" style="display:none;">
+      <label for="auth-nom" style="display:block;margin:10px 0 4px;font-size:.8rem;color:#cbd5e1;">Nom</label>
+      <input id="auth-nom" type="text" autocomplete="family-name" style="width:100%;box-sizing:border-box;padding:11px;border-radius:9px;border:1px solid #475569;background:#0f172a;color:#fff;">
+      <label for="auth-prenom" style="display:block;margin:10px 0 4px;font-size:.8rem;color:#cbd5e1;">Prénom</label>
+      <input id="auth-prenom" type="text" autocomplete="given-name" style="width:100%;box-sizing:border-box;padding:11px;border-radius:9px;border:1px solid #475569;background:#0f172a;color:#fff;">
+    </div>
+    <label for="auth-email" style="display:block;margin:10px 0 4px;font-size:.8rem;color:#cbd5e1;">Adresse e-mail</label>
+    <input id="auth-email" type="email" autocomplete="username" style="width:100%;box-sizing:border-box;padding:11px;border-radius:9px;border:1px solid #475569;background:#0f172a;color:#fff;">
+    <label for="auth-password" style="display:block;margin:10px 0 4px;font-size:.8rem;color:#cbd5e1;">Mot de passe</label>
+    <input id="auth-password" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:11px;border-radius:9px;border:1px solid #475569;background:#0f172a;color:#fff;">
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0;font-size:.82rem;color:#cbd5e1;">
+      <input id="auth-persist" type="checkbox" checked style="width:auto;"> Rester connecté sur cet appareil
+    </label>
+    <button id="auth-submit" type="button" style="width:100%;padding:12px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">Se connecter</button>
+    <button id="auth-toggle-register" type="button" style="width:100%;margin-top:9px;padding:10px;border:1px solid #475569;border-radius:10px;background:transparent;color:#cbd5e1;cursor:pointer;">Créer un compte</button>
+    <button id="auth-request" type="button" style="display:none;width:100%;margin-top:9px;padding:11px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">Demander l'accès à l'application</button>
+    <button id="auth-logout" type="button" style="display:none;width:100%;margin-top:9px;padding:10px;border:1px solid #64748b;border-radius:10px;background:transparent;color:#cbd5e1;cursor:pointer;">Se déconnecter</button>
+    <p id="auth-message" role="status" style="min-height:38px;margin:14px 0 0;text-align:center;font-size:.82rem;color:#fbbf24;white-space:pre-wrap;"></p>
+  </div>
+</div>
+
 <script>
 window.__massifsBadge = function(msg, ok) {
   var el = document.getElementById("data-source-badge");
@@ -1324,8 +1350,25 @@ document.addEventListener('focusin', function(e) {
 
 <script>
 const APP_VERSION = "1.8.6";
-const SUPABASE_URL = "https://thbqkeugjvsxbryfnzuo.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_2-Ij-nrTPeK6rB-kSD-QTg_b42zNakq";
+const SUPABASE_URL = "https://owtqtwktvrkblvzzpezz.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_zxwuWmbs7I7oJTfVnV2v2w_qvAe8bWU";
+
+// En-têtes sécurisés : clé publique + jeton de la session connectée.
+async function getSupabaseAuthHeaders(extraHeaders) {
+  var authClient = window.AdminAuth && window.AdminAuth.obtenirClient();
+  if (!authClient) throw new Error("ADMIN AUTH n'est pas initialisé.");
+  var result = await authClient.auth.getSession();
+  if (result.error) throw result.error;
+  var session = result.data && result.data.session;
+  if (!session || !session.access_token) {
+    throw new Error("Session expirée. Reconnecte-toi.");
+  }
+  return Object.assign({
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: "Bearer " + session.access_token
+  }, extraHeaders || {});
+}
+
 
 // Consoles data (global)
 var data80 = [];
@@ -1348,11 +1391,7 @@ async function loadConsolesFromSupabase() {
     var res = await fetch(
       SUPABASE_URL + "/rest/v1/consoles?select=serie,repere,symbole,l,poids,plan&order=serie,l",
       {
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: "Bearer " + SUPABASE_ANON_KEY,
-          Accept: "application/json"
-        },
+        headers: await getSupabaseAuthHeaders({ Accept: "application/json" }),
         cache: "no-store"
       }
     );
@@ -1380,11 +1419,7 @@ async function loadMassifsFromSupabase() {
       var res = await fetch(
         SUPABASE_URL + "/rest/v1/massifs?select=type,categorie,source,a,a2,a3,b,b1,b2,d,H,V,moment,page,titre,notes&order=id&offset=" + from + "&limit=" + pageSize,
         {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: "Bearer " + SUPABASE_ANON_KEY,
-            Accept: "application/json"
-          },
+          headers: await getSupabaseAuthHeaders({ Accept: "application/json" }),
           cache: "no-store"
         }
       );
@@ -1456,11 +1491,7 @@ async function loadStocksFromSupabase() {
     var res = await fetch(
       SUPABASE_URL + "/rest/v1/stocks_consoles?select=id,repere,serie,lieu,quantite,notes,updated_at&order=lieu",
       {
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: "Bearer " + SUPABASE_ANON_KEY,
-          Accept: "application/json"
-        },
+        headers: await getSupabaseAuthHeaders({ Accept: "application/json" }),
         cache: "no-store"
       }
     );
@@ -1537,23 +1568,19 @@ async function saveStockLine() {
     if (existing) {
       res = await fetch(SUPABASE_URL + "/rest/v1/stocks_consoles?id=eq." + existing.id, {
         method: "PATCH",
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: "Bearer " + SUPABASE_ANON_KEY,
+        headers: await getSupabaseAuthHeaders({
           "Content-Type": "application/json",
           Prefer: "return=representation"
-        },
+        }),
         body: JSON.stringify({ quantite: qte, notes: notes || null, serie: serie || existing.serie || null })
       });
     } else {
       res = await fetch(SUPABASE_URL + "/rest/v1/stocks_consoles", {
         method: "POST",
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: "Bearer " + SUPABASE_ANON_KEY,
+        headers: await getSupabaseAuthHeaders({
           "Content-Type": "application/json",
           Prefer: "return=representation"
-        },
+        }),
         body: JSON.stringify({
           repere: String(rep),
           serie: serie || null,
@@ -1581,10 +1608,7 @@ async function deleteStockLine(id) {
   try {
     var res = await fetch(SUPABASE_URL + "/rest/v1/stocks_consoles?id=eq." + id, {
       method: "DELETE",
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: "Bearer " + SUPABASE_ANON_KEY
-      }
+      headers: await getSupabaseAuthHeaders()
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
     await loadStocksFromSupabase();
@@ -1603,11 +1627,7 @@ async function loadAlimFromSupabase() {
       var res = await fetch(
         SUPABASE_URL + "/rest/v1/alimentation?select=plan,rep,feuille,desig,variante,cat,feeder,nb,detail,lib,obs&order=plan,rep&offset=" + from + "&limit=" + pageSize,
         {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: "Bearer " + SUPABASE_ANON_KEY,
-            Accept: "application/json"
-          },
+          headers: await getSupabaseAuthHeaders({ Accept: "application/json" }),
           cache: "no-store"
         }
       );
@@ -1650,11 +1670,7 @@ window.loadConsolesFromSupabase = loadConsolesFromSupabase;
 window.loadStocksFromSupabase = loadStocksFromSupabase;
 window.loadAlimFromSupabase = loadAlimFromSupabase;
 
-// Bootstrap
-loadConsolesFromSupabase();
-loadMassifsFromSupabase();
-loadStocksFromSupabase();
-loadAlimFromSupabase();
+// Chargement différé : démarré uniquement après authentification et autorisation.
 </script>
 
 
@@ -1841,6 +1857,167 @@ document.addEventListener('keydown', function(e) {
     </div>
   </div>
 </div>
+
+
+<script>
+(function () {
+  "use strict";
+  var gate = document.getElementById("auth-gate");
+  var message = document.getElementById("auth-message");
+  var submit = document.getElementById("auth-submit");
+  var toggle = document.getElementById("auth-toggle-register");
+  var request = document.getElementById("auth-request");
+  var logout = document.getElementById("auth-logout");
+  var registerFields = document.getElementById("auth-register-fields");
+  var registerMode = false;
+  var dataStarted = false;
+  var authPersist = null;
+
+  function afficherChampsConnexion(visible) {
+    ["auth-email", "auth-password"].forEach(function (id) {
+      var field = document.getElementById(id);
+      if (field) {
+        field.style.display = visible ? "block" : "none";
+        if (field.previousElementSibling) field.previousElementSibling.style.display = visible ? "block" : "none";
+      }
+    });
+    var persistLabel = document.getElementById("auth-persist").parentElement;
+    if (persistLabel) persistLabel.style.display = visible ? "flex" : "none";
+  }
+
+  function say(text, color) {
+    message.textContent = text || "";
+    message.style.color = color || "#fbbf24";
+  }
+  function setBusy(busy) {
+    submit.disabled = !!busy;
+    submit.style.opacity = busy ? ".65" : "1";
+  }
+  function showRequestAccess() {
+    submit.style.display = "none";
+    toggle.style.display = "none";
+    request.style.display = "block";
+    logout.style.display = "block";
+    registerFields.style.display = "none";
+    afficherChampsConnexion(false);
+    say("Compte connecté, mais l'accès à PRINCIPE_CAT_BOB n'est pas encore actif. Tu peux demander l'accès.");
+  }
+  function showLogin() {
+    submit.style.display = "block";
+    toggle.style.display = "block";
+    request.style.display = "none";
+    logout.style.display = "none";
+    submit.textContent = registerMode ? "Créer mon compte" : "Se connecter";
+    toggle.textContent = registerMode ? "J'ai déjà un compte" : "Créer un compte";
+    registerFields.style.display = registerMode ? "block" : "none";
+    afficherChampsConnexion(true);
+  }
+  async function lancerDonnees() {
+    if (dataStarted) return;
+    dataStarted = true;
+    gate.style.display = "none";
+    if (window.__massifsBadge) window.__massifsBadge("Accès autorisé · chargement des données…", null);
+    await Promise.all([
+      loadConsolesFromSupabase(),
+      loadMassifsFromSupabase(),
+      loadStocksFromSupabase(),
+      loadAlimFromSupabase()
+    ]);
+  }
+  async function verifierEtOuvrir() {
+    var result = await AdminAuth.verifierAcces();
+    if (result.connecte && result.autorise) {
+      await lancerDonnees();
+      return true;
+    }
+    gate.style.display = "flex";
+    if (result.connecte && !result.autorise) showRequestAccess();
+    else showLogin();
+    return false;
+  }
+
+  toggle.addEventListener("click", function () {
+    registerMode = !registerMode;
+    showLogin();
+    say("");
+  });
+
+  submit.addEventListener("click", async function () {
+    var persistChoice = document.getElementById("auth-persist").checked;
+    if (persistChoice !== authPersist) {
+      AdminAuth.initialiser({ application: "PRINCIPE_CAT_BOB", persistSession: persistChoice });
+      authPersist = persistChoice;
+    }
+    var email = document.getElementById("auth-email").value.trim();
+    var password = document.getElementById("auth-password").value;
+    setBusy(true);
+    try {
+      if (registerMode) {
+        var nom = document.getElementById("auth-nom").value.trim();
+        var prenom = document.getElementById("auth-prenom").value.trim();
+        var created = await AdminAuth.inscrire(email, password, nom, prenom);
+        if (created.confirmationRequise) {
+          say("Compte créé. Confirme ton adresse e-mail, puis reviens te connecter.", "#6ee7b7");
+          return;
+        }
+      } else {
+        var result = await AdminAuth.connecter(email, password);
+        if (result.connecte && result.autorise) {
+          await lancerDonnees();
+          return;
+        }
+        if (result.connecte && !result.autorise) {
+          showRequestAccess();
+          return;
+        }
+      }
+      await verifierEtOuvrir();
+    } catch (e) {
+      say(e && e.message ? e.message : String(e), "#fca5a5");
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  request.addEventListener("click", async function () {
+    request.disabled = true;
+    try {
+      await AdminAuth.demanderAcces("Demande d'accès à PRINCIPE_CAT_BOB");
+      say("Demande envoyée. L'accès sera disponible après validation par un administrateur.", "#6ee7b7");
+    } catch (e) {
+      say(e && e.message ? e.message : String(e), "#fca5a5");
+    } finally {
+      request.disabled = false;
+    }
+  });
+
+  logout.addEventListener("click", async function () {
+    try {
+      await AdminAuth.deconnecter();
+      registerMode = false;
+      showLogin();
+      say("Déconnecté.", "#6ee7b7");
+    } catch (e) {
+      say(e && e.message ? e.message : String(e), "#fca5a5");
+    }
+  });
+
+  (async function init() {
+    try {
+      var persist = document.getElementById("auth-persist").checked;
+      AdminAuth.initialiser({ application: "PRINCIPE_CAT_BOB", persistSession: persist });
+      authPersist = persist;
+      showLogin();
+      say("Vérification de la session…", "#93c5fd");
+      await verifierEtOuvrir();
+    } catch (e) {
+      gate.style.display = "flex";
+      showLogin();
+      say(e && e.message ? e.message : String(e), "#fca5a5");
+    }
+  })();
+})();
+</script>
 
 </body>
 </html>
