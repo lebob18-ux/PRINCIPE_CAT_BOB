@@ -144,26 +144,55 @@ function initialiser(options = {}) {
     };
   }
 
-  /* ================= CONNEXION ================= */
+/* ================= HISTORIQUE CONNEXIONS ================= */
 
-  async function connecter(email, motDePasse) {
-    verifierInitialisation();
+async function enregistrerConnexion(userId) {
+  if (!userId || !CONFIG.application) return;
 
-    email = String(email || "").trim();
-
-    if (!email || !motDePasse) {
-      throw new Error("Adresse e-mail et mot de passe obligatoires.");
-    }
-
-    const { error } = await client.auth.signInWithPassword({
-      email: email,
-      password: motDePasse
+  const { error } = await client
+    .from("app_historique_connexions")
+    .insert({
+      user_id: userId,
+      application: CONFIG.application
     });
 
-    if (error) throw error;
-
-    return await verifierAcces();
+  if (error) {
+    console.error(
+      "Erreur historique connexion :",
+      error.message
+    );
   }
+}
+
+  /* ================= CONNEXION ================= */
+
+
+async function connecter(email, motDePasse) {
+  verifierInitialisation();
+
+  email = String(email || "").trim();
+
+  if (!email || !motDePasse) {
+    throw new Error("Adresse e-mail et mot de passe obligatoires.");
+  }
+
+  const { data, error } = await client.auth.signInWithPassword({
+    email: email,
+    password: motDePasse
+  });
+
+  if (error) throw error;
+
+  const resultat = await verifierAcces();
+
+  // Enregistrer la connexion même si l'accès à
+  // l'application est refusé.
+  if (data.user) {
+    await enregistrerConnexion(data.user.id);
+  }
+
+  return resultat;
+}
 
   /* ================= INSCRIPTION ================= */
 
@@ -347,7 +376,7 @@ function initialiser(options = {}) {
     estSuperAdmin,
     estAutorise,
     estConnecte,
-    version: "1.1"
+    version: "1.2"
   };
 
 })();
