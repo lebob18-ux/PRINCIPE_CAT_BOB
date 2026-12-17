@@ -245,7 +245,22 @@
 <script src="./admin-auth.js"></script>
 </head>
 <body>
-
+<button id="auth-logout-app" type="button" style="
+  display:none;
+  position:fixed;
+  top:10px;
+  right:12px;
+  z-index:10000;
+  padding:9px 13px;
+  border:1px solid #475569;
+  border-radius:9px;
+  background:#1e293b;
+  color:#fff;
+  font-weight:600;
+  cursor:pointer;
+">
+  Se déconnecter
+</button>
 <div id="auth-gate" style="position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.96);font-family:system-ui,sans-serif;color:#e2e8f0;">
   <div style="width:100%;max-width:420px;background:#1e293b;border:1px solid #475569;border-radius:18px;padding:22px;box-shadow:0 20px 60px #0008;">
     <h2 style="margin:0 0 6px;text-align:center;color:#38bdf8;">Outils SNCF</h2>
@@ -1868,6 +1883,7 @@ document.addEventListener('keydown', function(e) {
   var toggle = document.getElementById("auth-toggle-register");
   var request = document.getElementById("auth-request");
   var logout = document.getElementById("auth-logout");
+  var logoutApp = document.getElementById("auth-logout-app");
   var registerFields = document.getElementById("auth-register-fields");
   var registerMode = false;
   var dataStarted = false;
@@ -1916,6 +1932,7 @@ document.addEventListener('keydown', function(e) {
     if (dataStarted) return;
     dataStarted = true;
     gate.style.display = "none";
+	afficherBoutonDeconnexion(true);
     if (window.__massifsBadge) window.__massifsBadge("Accès autorisé · chargement des données…", null);
     await Promise.all([
       loadConsolesFromSupabase(),
@@ -1924,6 +1941,11 @@ document.addEventListener('keydown', function(e) {
       loadAlimFromSupabase()
     ]);
   }
+  function afficherBoutonDeconnexion(visible) {
+  if (logoutApp) {
+    logoutApp.style.display = visible ? "block" : "none";
+  }
+}
   async function verifierEtOuvrir() {
     var result = await AdminAuth.verifierAcces();
     if (result.connecte && result.autorise) {
@@ -1994,6 +2016,7 @@ document.addEventListener('keydown', function(e) {
   logout.addEventListener("click", async function () {
     try {
       await AdminAuth.deconnecter();
+	  afficherBoutonDeconnexion(false);
       registerMode = false;
       showLogin();
       say("Déconnecté.", "#6ee7b7");
@@ -2001,7 +2024,21 @@ document.addEventListener('keydown', function(e) {
       say(e && e.message ? e.message : String(e), "#fca5a5");
     }
   });
+logoutApp.addEventListener("click", async function () {
+  try {
+    await AdminAuth.deconnecter();
 
+    dataStarted = false;
+    afficherBoutonDeconnexion(false);
+    registerMode = false;
+    gate.style.display = "flex";
+    showLogin();
+    say("Déconnecté.", "#6ee7b7");
+
+  } catch (e) {
+    say(e && e.message ? e.message : String(e), "#fca5a5");
+  }
+});
   (async function init() {
     try {
       var persist = document.getElementById("auth-persist").checked;
@@ -2017,6 +2054,7 @@ document.addEventListener('keydown', function(e) {
     }
   })();
 })();
+
 </script>
 
 </body>
